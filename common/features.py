@@ -23,7 +23,7 @@ def time_features(hours_utc, tz: str, lat: float, lon: float) -> pd.DataFrame:
     h = np.asarray(local.hour) + np.asarray(local.minute) / 60
     obs = Observer(latitude=lat, longitude=lon)
     sun = [elevation(obs, t) for t in hours.to_pydatetime()]
-    dow = np.asarray(local.dayofweek)
+    dow = np.asarray(local.day_of_week)
     return pd.DataFrame({
         "hour_utc": hours,
         "hour_sin": np.sin(2 * np.pi * h / 24),

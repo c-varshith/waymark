@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
 PROCESSED = ROOT / "data" / "processed"
+PROC = PROCESSED
 REPORTS = ROOT / "reports"
 CONFIG = ROOT / "config" / "regions.json"
 
@@ -16,6 +17,9 @@ def load_region(name: str = "houston") -> dict:
     region = dict(cfg[name])
     region["name"] = name
     region["h3_res"] = cfg["h3_res"]
+    west, south, east, north = region["bbox"]
+    region["lat"] = (south + north) / 2
+    region["lon"] = (west + east) / 2
     return region
 
 
