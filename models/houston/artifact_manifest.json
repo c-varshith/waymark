@@ -1,0 +1,19 @@
+{
+  "sha256": {
+    "model.txt": "00feed147d3a3e7636c6bb645ffcf44cf431ccb47f0e2c0b2861c02f8a3251b6",
+    "reference.npy": "2de1447e0573a3c142a88df6913ba6587f020b0e281c69af3fe3128f7a7ee2d6",
+    "feature_schema.json": "729b4cca34b61299e85d44fe0dad183780e6f04788ed461233d70e6e52558bfc"
+  },
+  "versions": {
+    "python": "3.12.16",
+    "lightgbm": "4.7.0",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "astral": "3.2",
+    "h3": "4.5.1",
+    "scikit-learn": "1.9.1"
+  },
+  "git_commit": "e608145279bbfe921b69b11654959103306e0a39",
+  "created_utc": "2026-12-05T15:33:35.068607+00:00",
+  "synthetic": false
+}

@@ -1,0 +1,164 @@
+{
+  "features": [
+    "road_km",
+    "major_road_km",
+    "junction_count",
+    "hour_sin",
+    "hour_cos",
+    "dow",
+    "weekend",
+    "sun_elev",
+    "temp",
+    "humidity",
+    "precip",
+    "cloud",
+    "wind"
+  ],
+  "road": [
+    "road_km",
+    "major_road_km",
+    "junction_count"
+  ],
+  "time": [
+    "hour_sin",
+    "hour_cos",
+    "dow",
+    "weekend",
+    "sun_elev"
+  ],
+  "weather": [
+    "temp",
+    "humidity",
+    "precip",
+    "cloud",
+    "wind"
+  ],
+  "weather_units": {
+    "temp": "degC",
+    "humidity": "%",
+    "precip": "mm",
+    "cloud": "%",
+    "wind": "km/h"
+  },
+  "time_rules": "local hour + minute/60; Monday=0; sun elevation at hour start at road-box centroid",
+  "region": "houston",
+  "tz": "America/Chicago",
+  "centroid": [
+    29.760399999999997,
+    -95.3698
+  ],
+  "h3_res": 9,
+  "train_window": [
+    "2016-07-01 00:00:00+00:00",
+    "2021-01-01 00:00:00+00:00"
+  ],
+  "split_rule": "UTC year; half-open windows",
+  "negative_ratio": 7,
+  "seeds": {
+    "sampling": 42,
+    "reference": 43
+  },
+  "positives_source": "road_snapped",
+  "cells_source": "real",
+  "params": {
+    "objective": "binary",
+    "metric": [
+      "average_precision",
+      "binary_logloss"
+    ],
+    "first_metric_only": true,
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "min_data_in_leaf": 100,
+    "feature_fraction": 0.8,
+    "bagging_fraction": 0.8,
+    "bagging_freq": 1,
+    "lambda_l2": 1.0,
+    "seed": 42,
+    "deterministic": true,
+    "force_row_wise": true,
+    "verbosity": -1
+  },
+  "best_iteration": 45,
+  "no_weather_best_iteration": 42,
+  "feature_ranges": {
+    "road_km": {
+      "min": 0.06543235460417804,
+      "p1": 0.5762483573430108,
+      "p99": 5.3215361846282745,
+      "max": 6.8284256211171055
+    },
+    "major_road_km": {
+      "min": 0.0,
+      "p1": 0.0,
+      "p99": 3.778107156596123,
+      "max": 4.475873191588846
+    },
+    "junction_count": {
+      "min": 0.0,
+      "p1": 0.0,
+      "p99": 26.0,
+      "max": 35.0
+    },
+    "hour_sin": {
+      "min": -1.0,
+      "p1": -1.0,
+      "p99": 1.0,
+      "max": 1.0
+    },
+    "hour_cos": {
+      "min": -1.0,
+      "p1": -1.0,
+      "p99": 1.0,
+      "max": 1.0
+    },
+    "dow": {
+      "min": 0.0,
+      "p1": 0.0,
+      "p99": 6.0,
+      "max": 6.0
+    },
+    "weekend": {
+      "min": 0.0,
+      "p1": 0.0,
+      "p99": 1.0,
+      "max": 1.0
+    },
+    "sun_elev": {
+      "min": -82.53217915299561,
+      "p1": -78.75742075905677,
+      "p99": 79.09981592331786,
+      "max": 81.90161770850753
+    },
+    "temp": {
+      "min": -7.3,
+      "p1": 2.7,
+      "p99": 34.0,
+      "max": 37.7
+    },
+    "humidity": {
+      "min": 17.0,
+      "p1": 30.0,
+      "p99": 99.0,
+      "max": 100.0
+    },
+    "precip": {
+      "min": 0.0,
+      "p1": 0.0,
+      "p99": 3.8,
+      "max": 24.8
+    },
+    "cloud": {
+      "min": 0.0,
+      "p1": 0.0,
+      "p99": 100.0,
+      "max": 100.0
+    },
+    "wind": {
+      "min": 0.0,
+      "p1": 2.0,
+      "p99": 27.8,
+      "max": 43.4
+    }
+  }
+}

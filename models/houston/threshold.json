@@ -1,0 +1,47 @@
+{
+  "threshold": 95,
+  "alert_cells_per_hour_max": 50,
+  "table": [
+    {
+      "threshold": 80,
+      "flagged_share": 0.19906663984814385,
+      "flagged_cells_per_hour": 168.4103773115297,
+      "precision": 0.0015522530694802872,
+      "recall": 0.6184174993248718,
+      "lift": 3.106585311313969
+    },
+    {
+      "threshold": 90,
+      "flagged_share": 0.10008749444633354,
+      "flagged_cells_per_hour": 84.67402030159818,
+      "precision": 0.0023121171642781603,
+      "recall": 0.46313799621928164,
+      "lift": 4.627331304288111
+    },
+    {
+      "threshold": 95,
+      "flagged_share": 0.05022163162802121,
+      "flagged_cells_per_hour": 42.48750035730594,
+      "precision": 0.0031193702962229583,
+      "recall": 0.3135295706184175,
+      "lift": 6.242918847014987
+    },
+    {
+      "threshold": 97,
+      "flagged_share": 0.029730914436591212,
+      "flagged_cells_per_hour": 25.152353613356166,
+      "precision": 0.003925847010397018,
+      "recall": 0.23359438293275722,
+      "lift": 7.856952514224111
+    },
+    {
+      "threshold": 99,
+      "flagged_share": 0.010040006986004513,
+      "flagged_cells_per_hour": 8.493845910159818,
+      "precision": 0.005577500430879951,
+      "recall": 0.11207129354577369,
+      "lift": 11.162471669790461
+    }
+  ],
+  "rule": "smallest non-80 threshold with flagged_cells_per_hour <= budget; fallback 99"
+}
