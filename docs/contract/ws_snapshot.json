@@ -13592,5 +13592,14 @@
         "priority": 0.08001795486516061
       }
     ]
+  },
+  "changes_summary": {
+    "flagged_count": 2,
+    "flagged_delta": null,
+    "care_gap_count": 0,
+    "care_gap_delta": null,
+    "newly_flagged": 0,
+    "cleared": 0,
+    "event_ids": []
   }
 }

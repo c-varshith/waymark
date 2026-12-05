@@ -15,7 +15,8 @@ from contextlib import asynccontextmanager
 import h3
 import numpy as np
 import pandas as pd
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, Request
+from fastapi.responses import JSONResponse, Response
 
 from api.weather import ATTRIBUTION as WEATHER_ATTRIBUTION, CACHE_PATH, WeatherClient
 from api.scoring_worker import ScoringWorker
@@ -103,7 +104,8 @@ async def lifespan(app: FastAPI):
     if STATE.booster is not None and os.environ.get("WAYMARK_MODE") != "fixture":
         STATE.worker = ScoringWorker(STATE.booster, STATE.ref, STATE.schema, STATE.manifest,
                                      STATE.threshold, STATE.budget, _read_cells(), STATE.weather,
-                                     on_snapshot=_publish_snapshot)
+                                     on_snapshot=_publish_snapshot, care_cells=STATE.care_cells,
+                                     d75=STATE.care_params['d75_km'] if STATE.care_params else None)
         tasks.append(asyncio.create_task(STATE.worker.run_forever()))
     tasks.append(asyncio.create_task(_watch_status()))
     try:
@@ -181,7 +183,6 @@ def cells():
     return _cells_geojson()
 
 
-@app.get("/api/scores")
 def scores():
     """Live relative indices, or explicitly enabled fixture data."""
     _need_model()
@@ -241,10 +242,37 @@ def hospitals():
             "note": CARE_NOTE, "attributions": [OSM_ATTRIBUTION]}
 
 
-@app.get("/api/care-gaps")
 def care_gaps():
     _need_care()
     return _care_from_scores(scores())
+
+
+def _conditional(payload, request):
+    snapshot_id = payload.get('snapshot_id')
+    if snapshot_id is None:
+        return JSONResponse(payload)
+    etag = f'"{snapshot_id}"'
+    stale = payload.get('weather', {}).get('stale', False)
+    if not stale and request.headers.get('if-none-match') in (etag, str(snapshot_id)):
+        return Response(status_code=304, headers={'ETag': etag})
+    return JSONResponse(payload, headers={'ETag': etag})
+
+
+@app.get('/api/scores')
+def scores_endpoint(request: Request):
+    return _conditional(scores(), request)
+
+
+@app.get('/api/care-gaps')
+def care_gaps_endpoint(request: Request):
+    return _conditional(care_gaps(), request)
+
+
+@app.get('/api/changes')
+def changes(limit: int = 50, since_id: int | None = None):
+    if not 1 <= limit <= 200 or (since_id is not None and since_id < 0):
+        raise HTTPException(422, detail='invalid pagination')
+    return {'events': STATE.worker.feed.page(limit, since_id) if STATE.worker else []}
 
 
 def _care_from_scores(score_data):
@@ -307,6 +335,7 @@ def _snapshot_message():
         score_data = scores()
         _need_care()
         return {"schema": 1, "type": "snapshot", "snapshot_id": score_data["snapshot_id"],
+                "changes_summary": STATE.worker.feed.summary,
                 "scores": score_data, "care_gaps": _care_from_scores(score_data)}
     except HTTPException as exc:
         return {**status, "state": "degraded", "reason": str(exc.detail)}
@@ -335,7 +364,7 @@ def snapshot_meta():
     snapshot = STATE.worker.snapshot
     result = {"snapshot_id": snapshot["snapshot_id"], "hour_utc": snapshot["hour_utc"],
               "computed_at": snapshot["scored_at_utc"], "state": status["state"], "weather": status["weather"],
-              "flagged_count": None, "care_gap_count": None}
+              "flagged_count": None, "care_gap_count": None, "next_score_utc": STATE.worker.next_score_utc}
     if status["state"] == "ok":
         message = _snapshot_message()
         if message["type"] != "snapshot":

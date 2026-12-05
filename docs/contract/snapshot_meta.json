@@ -10,5 +10,6 @@
     "age_seconds": 0
   },
   "flagged_count": 2,
-  "care_gap_count": 0
+  "care_gap_count": 0,
+  "next_score_utc": "2026-12-05T21:19:22.867151+00:00"
 }

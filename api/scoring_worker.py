@@ -11,6 +11,7 @@ import pandas as pd
 from common.config import load_region
 from common.features import FEATURES, WEATHER, attach_features, hourly_table
 from common.scoring import risk_percentile
+from api.changes import ChangeFeed
 
 log = logging.getLogger("waymark.scoring")
 
@@ -23,7 +24,7 @@ def build_features(cells, weather, hours):
 
 class ScoringWorker:
     def __init__(self, booster, ref, schema, manifest, threshold, budget, cells, weather,
-                 clock=lambda: pd.Timestamp.now(tz="UTC"), on_snapshot=None):
+                 clock=lambda: pd.Timestamp.now(tz="UTC"), on_snapshot=None, care_cells=None, d75=None):
         self.booster, self.ref, self.schema, self.manifest = booster, ref, schema, manifest
         self.threshold, self.budget, self.cells, self.weather = threshold, budget, cells, weather
         self.clock = clock
@@ -31,6 +32,9 @@ class ScoringWorker:
         self.last_error = None
         self.snapshot_id = 0
         self.on_snapshot = on_snapshot
+        self.feed = ChangeFeed()
+        self.care_cells, self.d75 = care_cells, d75
+        self.next_score_utc = None
 
     def score_at(self, hour, weather_frame):
         selected = weather_frame[weather_frame.hour_utc == hour].copy()
@@ -57,16 +61,19 @@ class ScoringWorker:
     async def score_once(self):
         if self.weather.frame is None:
             self.last_error = "weather unavailable"
+            self.feed.update(None, None, None, True)
             return
         hour = self.clock().floor("h")
         try:
             snapshot = await asyncio.to_thread(self.score_at, hour, self.weather.frame.copy())
         except Exception as exc:
+            self.feed.update(None, None, None, True)
             self.last_error = f"{type(exc).__name__}: {exc}"
             log.exception("scoring failed; retaining previous snapshot")
             return
         self.snapshot_id += 1
         self.snapshot = MappingProxyType({**snapshot, "snapshot_id": self.snapshot_id})
+        self.feed.update(self.snapshot, self.care_cells, self.d75, self.weather.is_stale())
         self.last_error = None
         if self.on_snapshot:
             await self.on_snapshot()
@@ -74,4 +81,5 @@ class ScoringWorker:
     async def run_forever(self):
         while True:
             await self.score_once()
+            self.next_score_utc = (self.clock() + pd.Timedelta(seconds=60)).isoformat()
             await asyncio.sleep(60)
