@@ -275,6 +275,36 @@ def changes(limit: int = 50, since_id: int | None = None):
     return {'events': STATE.worker.feed.page(limit, since_id) if STATE.worker else []}
 
 
+@app.post('/api/dev/tick')
+async def dev_tick(request: Request):
+    if os.environ.get('WAYMARK_DEV') != '1':
+        raise HTTPException(404, detail='Not Found')
+    try:
+        hours = int(request.query_params.get('hours', '1'))
+    except ValueError:
+        raise HTTPException(422, detail='hours must be an integer from 1 to 24')
+    if not 1 <= hours <= 24:
+        raise HTTPException(422, detail='hours must be an integer from 1 to 24')
+    if os.environ.get('WAYMARK_MODE') == 'fixture' or STATE.worker is None:
+        raise HTTPException(503, detail='live scoring worker unavailable')
+    if STATE.weather.source != 'replay_shifted' or STATE.weather.is_live:
+        raise HTTPException(409, detail='replayed weather required')
+    if STATE.weather.is_stale():
+        raise HTTPException(503, detail='replayed weather stale')
+    previous_frame, previous_offset = STATE.weather.frame, STATE.weather.replay_offset_hours
+    try:
+        STATE.weather.advance_replay(hours)
+    except ValueError as e:
+        raise HTTPException(422, detail=str(e))
+    previous_id = STATE.worker.snapshot_id
+    await STATE.worker.score_once()
+    if STATE.worker.snapshot_id == previous_id:
+        STATE.weather.frame, STATE.weather.replay_offset_hours = previous_frame, previous_offset
+        raise HTTPException(503, detail=STATE.worker.last_error or 'scoring unavailable')
+    return {'mode': 'live', 'snapshot_id': STATE.worker.snapshot_id, 'hours': hours,
+            'weather': {'source': STATE.weather.source, 'is_live': STATE.weather.is_live}}
+
+
 def _care_from_scores(score_data):
     by_cell = STATE.care_cells.set_index("cell")
     by_hospital = STATE.hospitals.set_index("osm_id")

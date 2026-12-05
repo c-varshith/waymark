@@ -136,6 +136,7 @@ class WeatherClient:
         self.is_live = True
         self.loaded_from_cache = False
         self.replay_path = None
+        self.replay_offset_hours = 0
         if source.startswith("replay_shifted:"):
             self.source, self.is_live = "replay_shifted", False
             self.replay_path = Path(source.removeprefix("replay_shifted:"))
@@ -150,11 +151,24 @@ class WeatherClient:
         frame = parse_payload(payload)
         now = pd.Timestamp(self._clock(), unit="s", tz="UTC")
         frame["hour_utc"] += now.normalize() - frame.hour_utc.iloc[0].normalize()
+        frame["hour_utc"] -= pd.Timedelta(hours=self.replay_offset_hours)
         if now.floor("h") not in set(frame.hour_utc):
             raise ValueError("shifted replay does not cover current hour")
         self.frame, self.fetched_at = frame, self._clock()
         self.units = dict(payload["hourly_units"])
         self.last_error = None
+
+    def advance_replay(self, hours):
+        """Move later replay observations onto current clock hours for rehearsal."""
+        if self.is_live or self.source != "replay_shifted" or self.frame is None:
+            raise ValueError("replayed weather is required")
+        shifted = self.frame.copy()
+        shifted["hour_utc"] -= pd.Timedelta(hours=hours)
+        now = pd.Timestamp(self._clock(), unit="s", tz="UTC").floor("h")
+        if now not in set(shifted.hour_utc):
+            raise ValueError("replay has no weather for the requested advance")
+        self.frame = shifted
+        self.replay_offset_hours += hours
 
     def _load_cache(self):
         try:
