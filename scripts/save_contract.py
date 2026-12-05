@@ -45,6 +45,10 @@ def capture_contracts():
                         payload["row_count"] = len(payload[key])
                         payload[key] = payload[key][:5]
                     result[name] = payload
+                cell = result["scores"]["scores"][0]["cell"]
+                response = client.get(f"/api/explain/{cell}")
+                response.raise_for_status()
+                result["explain"] = response.json()
                 with client.websocket_connect("/ws/risk") as websocket:
                     for _ in range(20):
                         message = websocket.receive_json()

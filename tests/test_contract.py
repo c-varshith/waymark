@@ -32,3 +32,15 @@ def test_saved_contract_key_sets(actual, name):
 def test_http_error_shape():
     response = TestClient(app).get("/api/no-such-endpoint")
     assert response.status_code == 404 and set(response.json()) == {"detail"}
+
+
+def test_explain_contract_key_sets(actual):
+    saved = json.loads((CONTRACT_DIR / "explain.json").read_text())
+    current = actual["explain"]
+    assert set(current) == set(saved)
+    assert set(current["weather"]) == set(saved["weather"])
+    assert len(saved["contributions"]) == len(current["contributions"]) == 13
+    contribution_keys = set(saved["contributions"][0])
+    for name in ("contributions", "top_positive", "top_negative"):
+        assert all(set(row) == contribution_keys for row in current[name])
+    assert all(set(row) == {"feature", "text"} for row in current["prompts"])
