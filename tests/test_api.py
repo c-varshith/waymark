@@ -39,6 +39,27 @@ def test_health_attribution(app_state):
         assert ATTRIBUTION in response.json()["attributions"]
 
 
+def test_health_degraded_without_scoring_snapshot(app_state, monkeypatch):
+    monkeypatch.setenv("WAYMARK_MODE", "fixture")
+    with TestClient(api.app) as client:
+        body = client.get("/api/health").json()
+        assert body["status"] == "degraded"
+        assert body["last_scored_at_utc"] is None
+
+
+def test_health_degraded_on_worker_error(app_state):
+    from types import SimpleNamespace
+    app_state.booster = object()
+    app_state.worker = SimpleNamespace(snapshot={"scored_at_utc": "example"}, last_error="failed")
+    assert api.health()["status"] == "degraded"
+
+
+def test_release_threshold_hash():
+    from api.constants import THRESHOLD_SHA256
+    from common.scoring import sha256
+    assert sha256(ROOT / "models/houston/threshold.json") == THRESHOLD_SHA256
+
+
 def test_cells_are_closed_lon_lat_polygons(app_state):
     with TestClient(api.app) as client:
         response = client.get("/api/cells")

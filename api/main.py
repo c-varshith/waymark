@@ -122,7 +122,8 @@ def _cells_geojson() -> dict:
 @app.get("/api/health")
 def health():
     w = STATE.weather.status()
-    ok = STATE.booster is not None and w["available"] and not w["stale"] and CELLS_PATH.exists()
+    worker_ready = STATE.worker is not None and STATE.worker.snapshot is not None and STATE.worker.last_error is None
+    ok = STATE.booster is not None and w["available"] and not w["stale"] and CELLS_PATH.exists() and worker_ready
     return {
         "status": "ok" if ok else "degraded",
         "mode": "fixture" if os.environ.get("WAYMARK_MODE") == "fixture" else "live",
