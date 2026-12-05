@@ -1,0 +1,18 @@
+:root {
+  --asphalt: #1E2327;
+  --ink: #333B42;
+  --concrete: #F4F5F3;
+  --paper: #FFFFFF;
+  --line: #D5D8D2;
+  --lane-yellow: #F5B700;
+  --sign-green: #0B6B50;
+  --steel: #2F5583;
+  --brick: #B3412F;
+  --grey: #5A6470;
+  --risk-1: #E3EBCB;
+  --risk-2: #F4DB8A;
+  --risk-3: #F1A54B;
+  --risk-4: #D4532E;
+  --risk-5: #7E1B38;
+  --no-data: #C9CCC6;
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './App.css'
+import Styleguide from './views/Styleguide'
 
 type Health = {
   status: string | null
@@ -15,7 +16,7 @@ type Result<T> =
 
 const display = (value: string | null | undefined) => value ?? '—'
 
-function App() {
+function SmokePage() {
   const [health, setHealth] = useState<Result<Health>>({ state: 'loading' })
   const [socket, setSocket] = useState<Result<string>>({ state: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -62,7 +63,7 @@ function App() {
 
   const retry = () => setAttempt((value) => value + 1)
   return (
-    <main>
+    <main id="main-content" tabIndex={-1}>
       <header><p className="eyebrow">Houston · Planning view</p><h1>WAYMARK</h1><p>API connection check</p></header>
       <section aria-labelledby="health-title" aria-live="polite">
         <h2 id="health-title">API health</h2>
@@ -86,6 +87,17 @@ function App() {
       </section>
     </main>
   )
+}
+
+function App() {
+  const [hash, setHash] = useState(window.location.hash)
+  useEffect(() => {
+    const update = () => setHash(window.location.hash)
+    window.addEventListener('hashchange', update)
+    return () => window.removeEventListener('hashchange', update)
+  }, [])
+  const skip = (id: string) => (event: React.MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); document.getElementById(id)?.focus() }
+  return <><nav className="skip-links" aria-label="Skip links"><a href="#main-content" onClick={skip('main-content')}>Skip to main content</a>{hash === '#/styleguide' && <a href="#cell-list" onClick={skip('cell-list')}>Skip to cell list</a>}</nav>{hash === '#/styleguide' ? <Styleguide /> : <SmokePage />}</>
 }
 
 export default App
