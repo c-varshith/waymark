@@ -72,6 +72,65 @@ class T(unittest.TestCase):
         with self.assertRaises(ValueError):
             W.next_hours(f, pd.Timestamp("2026-12-06 22:30", tz="UTC"), 3)
 
+    def test_429_waits_and_does_not_rapid_retry(self):
+        class Limited:
+            status_code = 429
+            headers = {"Retry-After": "22778"}
+            def json(self): return {"reason": "Daily API request limit exceeded."}
+        clock = Clock(); calls = []; sleeps = []
+        def get(*args, **kwargs): calls.append(1); return Limited()
+        c = W.WeatherClient(get=get, sleep=sleeps.append, clock=clock)
+        self.assertFalse(c.refresh())
+        self.assertEqual((len(calls), c.request_count, c.attempts_last_refresh, sleeps), (1, 1, 1, []))
+        self.assertEqual(c.status()["rate_limit"]["wait_seconds"], 900)
+        self.assertIn("Daily API", c.status()["rate_limit"]["reason"])
+        self.assertFalse(c.refresh())
+        self.assertEqual(c.request_count, 1)
+        clock.t += 900
+        self.assertFalse(c.refresh())
+        self.assertEqual(c.request_count, 2)
+
+    def test_cache_saves_original_fetch_time_and_ages(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "weather_last.json"
+            clock = Clock()
+            client = W.WeatherClient(get=lambda *a, **k: Resp(RAW), clock=clock, cache_path=path)
+            self.assertTrue(client.refresh())
+            self.assertTrue(path.exists())
+            clock.t += 100
+            restored = W.WeatherClient(clock=clock, cache_path=path)
+            self.assertTrue(restored.available())
+            self.assertTrue(restored.status()["loaded_from_cache"])
+            self.assertEqual(restored.age_s(), 100)
+            clock.t += 1701
+            self.assertTrue(restored.is_stale())
+
+    def test_fresh_cache_delays_startup_fetch(self):
+        import asyncio, tempfile
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as d:
+            clock = Clock(); path = Path(d) / "cache.json"
+            c = W.WeatherClient(get=lambda *a, **k: Resp(RAW), clock=clock, cache_path=path)
+            self.assertTrue(c.refresh())
+            clock.t += 100
+            calls = []
+            restored = W.WeatherClient(get=lambda *a, **k: calls.append(1), clock=clock, cache_path=path)
+            async def stop_after_sleep(seconds):
+                self.assertEqual(seconds, 500)
+                raise asyncio.CancelledError()
+            with patch.object(W.asyncio, "sleep", stop_after_sleep):
+                with self.assertRaises(asyncio.CancelledError): asyncio.run(restored.run_forever())
+            self.assertEqual(calls, [])
+
+    def test_replay_shifted_covers_current_hour_and_is_labelled(self):
+        now = pd.Timestamp("2027-03-12 17:20", tz="UTC")
+        c = W.WeatherClient(clock=lambda: now.timestamp(), source=f"replay_shifted:{ROOT / 'summaries/open_meteo_raw_response.json'}")
+        self.assertIn(now.floor("h"), set(c.frame.hour_utc))
+        self.assertEqual(c.status()["source"], "replay_shifted")
+        self.assertFalse(c.status()["is_live"])
+        self.assertEqual(c.request_count, 0)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

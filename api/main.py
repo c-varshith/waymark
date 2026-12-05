@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 
-from api.weather import ATTRIBUTION as WEATHER_ATTRIBUTION, WeatherClient
+from api.weather import ATTRIBUTION as WEATHER_ATTRIBUTION, CACHE_PATH, WeatherClient
 from api.scoring_worker import ScoringWorker
 from common.config import PROCESSED, ROOT, load_region
 from common.scoring import load_artifacts, sha256
@@ -37,7 +37,7 @@ class State:
         self.threshold: float | None = None
         self.artifact_error: str | None = None
         self.cells_geojson: dict | None = None
-        self.weather = WeatherClient()
+        self.weather = WeatherClient(cache_path=CACHE_PATH, source=os.environ.get("WAYMARK_WEATHER_SOURCE", "live"))
         self.worker = None
         self.budget = None
 
@@ -161,6 +161,7 @@ def scores():
                 "flagged_count": None if stale else snapshot["flagged_count"],
                 "weather": {"stale": stale, "age_seconds": weather["age_seconds"],
                             "fetched_at_utc": weather["fetched_at_utc"],
+                            "source": weather["source"], "is_live": weather["is_live"],
                             "out_of_range": list(snapshot["weather_out_of_range"])},
                 "model": {"git_commit": STATE.manifest["git_commit"], "sha256": STATE.manifest["sha256"]},
                 "attributions": ATTRIBUTIONS,

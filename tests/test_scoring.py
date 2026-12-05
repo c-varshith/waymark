@@ -125,6 +125,21 @@ def test_live_default_does_not_use_fixture(setup_scoring, monkeypatch):
         assert client.get("/api/scores").json()["mode"] == "live"
 
 
+def test_replay_is_labelled_in_health_and_scores(monkeypatch):
+    monkeypatch.setenv("WAYMARK_NO_WEATHER_REFRESH", "1")
+    monkeypatch.setenv("WAYMARK_WEATHER_SOURCE", f"replay_shifted:{ROOT / 'summaries/open_meteo_raw_response.json'}")
+    monkeypatch.delenv("WAYMARK_MODE", raising=False)
+    state = api.State()
+    monkeypatch.setattr(api, "STATE", state)
+    with TestClient(api.app) as client:
+        wait_snapshot(state)
+        health = client.get("/api/health").json()
+        scores = client.get("/api/scores").json()
+        for weather in (health["weather"], scores["weather"]):
+            assert weather["source"] == "replay_shifted"
+            assert weather["is_live"] is False
+
+
 def test_six_forecast_hours(setup_scoring):
     import asyncio
     _, worker, _ = setup_scoring

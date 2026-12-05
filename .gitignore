@@ -7,4 +7,5 @@ storage/
 __pycache__/
 *.pyc
 *.zip
+data/cache/weather_last.json
 models/houston/.test_evaluation_started

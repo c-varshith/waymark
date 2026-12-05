@@ -8,13 +8,18 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import json
+import os
 import random
 import time
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from pathlib import Path
 
 import pandas as pd
 import requests
 
-from common.config import load_region
+from common.config import ROOT, load_region
 from pipeline.weather_audit import ALIASES, PLAUSIBLE, canonicalize
 
 log = logging.getLogger("waymark.weather")
@@ -25,6 +30,8 @@ STALE_AFTER_S = 1800       # data older than 30 minutes is marked stale
 RETRY_DELAYS_S = (2, 4, 8, 16)   # exponential backoff between attempts (5 attempts total)
 TIMEOUT_S = 15
 ATTRIBUTION = "Weather data by Open-Meteo.com (https://open-meteo.com/), licensed CC BY 4.0"
+CACHE_PATH = ROOT / "data" / "cache" / "weather_last.json"
+MAX_RETRY_AFTER_S = 900
 
 HOURLY_VARS = {canon: names[0] for canon, names in ALIASES.items()}
 EXPECTED_UNITS = {
@@ -112,7 +119,7 @@ def range_report(frame: pd.DataFrame, ranges: dict, cols: list[str]) -> pd.DataF
 
 
 class WeatherClient:
-    def __init__(self, get=None, sleep=time.sleep, clock=time.time, delays=RETRY_DELAYS_S):
+    def __init__(self, get=None, sleep=time.sleep, clock=time.time, delays=RETRY_DELAYS_S, cache_path=None, source="live"):
         self._get = get or requests.get
         self._sleep, self._clock, self._delays = sleep, clock, tuple(delays)
         self.frame: pd.DataFrame | None = None
@@ -120,23 +127,116 @@ class WeatherClient:
         self.last_error: str | None = None
         self.units: dict | None = None
         self.attempts_last_refresh = 0
+        self.request_count = 0
+        self.cache_path = Path(cache_path) if cache_path is not None else None
+        self.next_attempt_at = None
+        self.rate_limit = None
+        self.source = "live"
+        self.is_live = True
+        self.loaded_from_cache = False
+        self.replay_path = None
+        if source.startswith("replay_shifted:"):
+            self.source, self.is_live = "replay_shifted", False
+            self.replay_path = Path(source.removeprefix("replay_shifted:"))
+            self._load_replay()
+        elif source != "live":
+            raise ValueError(f"unknown weather source: {source}")
+        elif self.cache_path is not None:
+            self._load_cache()
+
+    def _load_replay(self):
+        payload = json.loads(self.replay_path.read_text())
+        frame = parse_payload(payload)
+        now = pd.Timestamp(self._clock(), unit="s", tz="UTC")
+        frame["hour_utc"] += now.normalize() - frame.hour_utc.iloc[0].normalize()
+        if now.floor("h") not in set(frame.hour_utc):
+            raise ValueError("shifted replay does not cover current hour")
+        self.frame, self.fetched_at = frame, self._clock()
+        self.units = dict(payload["hourly_units"])
+        self.last_error = None
+
+    def _load_cache(self):
+        try:
+            cached = json.loads(self.cache_path.read_text())
+            stamp = pd.Timestamp(cached["fetched_at_utc"])
+            if stamp.tzinfo is None:
+                raise ValueError("cache timestamp has no timezone")
+            fetched_at = stamp.timestamp()
+            if fetched_at > self._clock():
+                raise ValueError("cache timestamp is in the future")
+            payload = cached["payload"]
+            frame = parse_payload(payload)
+            self.frame, self.fetched_at = frame, fetched_at
+            self.units = dict(payload["hourly_units"])
+            self.loaded_from_cache = True
+        except FileNotFoundError:
+            return
+        except (ValueError, KeyError, TypeError, OSError) as exc:
+            self.last_error = f"cache unavailable: {type(exc).__name__}: {exc}"
+            log.warning(self.last_error)
+
+    def _save_cache(self, payload, fetched_at):
+        if self.cache_path is None:
+            return
+        self.cache_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.cache_path.with_suffix(".tmp")
+        try:
+            tmp.write_text(json.dumps({"fetched_at_utc": datetime.fromtimestamp(fetched_at, timezone.utc).isoformat(),
+                                       "payload": payload}))
+            os.replace(tmp, self.cache_path)
+        except OSError as exc:
+            log.warning("weather cache write failed: %s", exc)
+
+    def _retry_delay(self, header):
+        try:
+            delay = float(header)
+        except (TypeError, ValueError):
+            try:
+                delay = parsedate_to_datetime(header).timestamp() - self._clock()
+            except (TypeError, ValueError, OverflowError):
+                delay = REFRESH_S
+        return max(1.0, min(delay, MAX_RETRY_AFTER_S))
 
     def _fetch_once(self) -> None:
+        self.request_count += 1
         resp = self._get(URL, params=request_params(), timeout=TIMEOUT_S)
+        if getattr(resp, "status_code", None) == 429:
+            try:
+                reason = resp.json().get("reason")
+            except (ValueError, AttributeError):
+                reason = None
+            retry_after = resp.headers.get("Retry-After")
+            delay = self._retry_delay(retry_after)
+            self.next_attempt_at = self._clock() + delay
+            self.rate_limit = {"status": 429, "retry_after": retry_after, "reason": reason, "wait_seconds": delay}
+            self.last_error = f"HTTP 429: {reason or 'rate limited'}"
+            raise RateLimited(self.last_error)
         resp.raise_for_status()
         payload = resp.json()
         frame = parse_payload(payload)
         self.units = dict(payload["hourly_units"])
-        self.frame, self.fetched_at, self.last_error = frame, self._clock(), None
+        fetched_at = self._clock()
+        self.frame, self.fetched_at, self.last_error = frame, fetched_at, None
+        self.loaded_from_cache = False
+        self.next_attempt_at = None
+        self._save_cache(payload, fetched_at)
 
     def refresh(self) -> bool:
         """One refresh with exponential backoff. Keeps the previous data if every attempt fails."""
+        if not self.is_live:
+            self._load_replay()
+            return True
+        if self.next_attempt_at is not None and self._clock() < self.next_attempt_at:
+            return False
         n_tries = len(self._delays) + 1
         for attempt in range(1, n_tries + 1):
             self.attempts_last_refresh = attempt
             try:
                 self._fetch_once()
                 return True
+            except RateLimited as e:
+                log.warning("weather rate limited: %s; retry in %.0f seconds", e, self.next_attempt_at - self._clock())
+                return False
             except (requests.RequestException, ValueError) as e:
                 self.last_error = f"{type(e).__name__}: {e}"
                 log.warning("weather fetch attempt %d/%d failed: %s", attempt, n_tries, self.last_error)
@@ -165,10 +265,27 @@ class WeatherClient:
             "fetched_at_utc": None if self.fetched_at is None else
                 pd.Timestamp(self.fetched_at, unit="s", tz="UTC").isoformat(),
             "last_error": self.last_error,
+            "source": self.source,
+            "is_live": self.is_live,
+            "loaded_from_cache": self.loaded_from_cache,
+            "request_count": self.request_count,
+            "rate_limit": self.rate_limit,
+            "next_attempt_utc": None if self.next_attempt_at is None else datetime.fromtimestamp(self.next_attempt_at, timezone.utc).isoformat(),
             "attribution": ATTRIBUTION,
         }
 
     async def run_forever(self) -> None:
+        if self.available() and not self.is_live:
+            while True:
+                await asyncio.sleep(REFRESH_S)
+                self._load_replay()
+        if self.available() and self.age_s() is not None and self.age_s() < REFRESH_S:
+            await asyncio.sleep(REFRESH_S - self.age_s())
         while True:
             await asyncio.to_thread(self.refresh)
-            await asyncio.sleep(REFRESH_S)
+            delay = REFRESH_S if self.next_attempt_at is None else max(1, self.next_attempt_at - self._clock())
+            await asyncio.sleep(delay)
+
+
+class RateLimited(Exception):
+    pass
