@@ -1,0 +1,41 @@
+{
+  "hospital_table_rows": 29,
+  "hospitals_used": 28,
+  "exclusions": [
+    {
+      "osm_id": "n12164878341",
+      "reason": "Unnamed node coincident with Kindred Hospital Houston Medical Center (w207815845). Keep the other named institutions in the close-pair review; removing this node also removes its separate review pair with Methodist."
+    }
+  ],
+  "osm_snapshot_utc": "2026-12-04T21:21:30Z",
+  "d75_km": 3.563,
+  "maximum_distance_km": 5.3,
+  "close_pairs": [
+    {
+      "a_id": "w51812681",
+      "a_name": "Children's Memorial Hermann Hospital",
+      "b_id": "r20380489",
+      "b_name": "Memorial Hermann-Texas Medical Center",
+      "distance_m": 87.5
+    },
+    {
+      "a_id": "w207815845",
+      "a_name": "Kindred Hospital Houston Medical Center",
+      "b_id": "w597306771",
+      "b_name": "Houston Methodist Hospital",
+      "distance_m": 86.6
+    }
+  ],
+  "manual_hospital": {
+    "osm_id": "manual_texas_childrens_tmc",
+    "name": "Texas Children's Hospital - Texas Medical Center",
+    "lat": 29.708001,
+    "lon": -95.401458,
+    "emergency": "yes",
+    "source_url": "https://www.texaschildrens.org/locations/texas-childrens-hospital/emergency-room-pediatric-er-texas-medical-center",
+    "coordinate_source_url": "https://www.findlatitudeandlongitude.com/l/Texas%2BChildren%27s%2BHospital%2B-%2BWest%2BTower%2C%2B6621%2C%2BFannin%2BStreet%2C%2BTexas%2BMedical%2BCenter%2C%2BHouston%2C%2BHarris%2BCounty%2C%2BTexas%2C%2B77030%2C%2BUSA/9342637/",
+    "set_by": "Manual CSV entry; individual author not recorded.",
+    "geometry": "manual_point"
+  },
+  "source": "data/processed/care_params.json, data/processed/care_cells.parquet, data/processed/hospitals_houston.parquet and data/raw/hospitals_manual.csv"
+}

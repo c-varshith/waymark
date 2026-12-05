@@ -36,7 +36,8 @@ def capture_contracts():
                 result = {}
                 for name, path in (("health", "/api/health"), ("cells", "/api/cells"),
                                    ("scores", "/api/scores"), ("care_gaps", "/api/care-gaps"),
-                                   ("hospitals", "/api/hospitals"), ("snapshot_meta", "/api/snapshot/meta")):
+                                   ("hospitals", "/api/hospitals"), ("snapshot_meta", "/api/snapshot/meta"),
+                                   ("model_card", "/api/model/card")):
                     response = client.get(path)
                     response.raise_for_status()
                     payload = response.json()

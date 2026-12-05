@@ -20,7 +20,9 @@ from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
 from api.weather import ATTRIBUTION as WEATHER_ATTRIBUTION, CACHE_PATH, WeatherClient
 from api.scoring_worker import ScoringWorker, build_features
-from api.scenario import REPLAY_DATE_LOCAL, SCENARIO_WEATHER, Scenario
+from api.scenario import REPLAY_DATE_LOCAL, SCENARIO_WEATHER, Scenario, load_pinned_weather
+from api.model_card import card as build_model_card
+from api.hosting import SiteFiles
 from api.prompts import LABELS, PROMPTS
 from api.limits import LIMITS
 from api.report import render_markdown
@@ -104,6 +106,7 @@ def _load_care() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    load_pinned_weather()
     _load_model()
     _load_care()
     tasks = []
@@ -278,6 +281,12 @@ def _scenario():
 def _scenario_scores(at):
     scenario = _scenario()
     return scenario.scores(scenario.parse_hour(at), ATTRIBUTIONS)
+
+
+@app.get('/api/model/card')
+def model_card():
+    _need_model()
+    return build_model_card(STATE)
 
 
 @app.get('/api/scenario/profile')
@@ -625,6 +634,8 @@ async def risk_websocket(websocket: WebSocket):
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
 
+
+app.mount("/", SiteFiles(), name="site")
 
 if __name__ == "__main__":
     import uvicorn

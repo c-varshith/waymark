@@ -1,6 +1,7 @@
 """Isolated, saved-weather scenario calculations for one Houston local day."""
 from __future__ import annotations
 
+import hashlib
 import json
 from types import SimpleNamespace
 
@@ -11,23 +12,32 @@ from api.scoring_worker import ScoringWorker
 from api.weather import parse_payload
 from common.config import ROOT, load_region
 
-REPLAY_PATH = ROOT / 'summaries' / 'open_meteo_raw_response.json'
+REPLAY_PATH = ROOT / 'fixtures' / 'houston_replay_2026-12-04.json'
 REPLAY_DATE_LOCAL = '2026-12-04'
 SCENARIO_WEATHER = {'source': 'scenario_replay', 'is_live': False, 'stale': False,
                     'age_seconds': None, 'fetched_at_utc': None}
 
 
+def load_pinned_weather():
+    try:
+        raw = REPLAY_PATH.read_bytes()
+        frame = parse_payload(json.loads(raw))
+        dates = frame.hour_utc.dt.tz_convert(load_region('houston')['tz']).dt.date
+        day = frame.loc[dates.astype(str) == REPLAY_DATE_LOCAL].copy()
+        if len(day) != 24 or not day.hour_utc.diff().iloc[1:].eq(pd.Timedelta(hours=1)).all():
+            raise ValueError('pinned scenario day missing or incomplete')
+        entry = json.loads((ROOT / 'data_manifest.json').read_text())['datasets']['weather']['scenario_replay_fixture']
+        if hashlib.sha256(raw).hexdigest() != entry['sha256']:
+            raise ValueError('pinned scenario fixture hash mismatch')
+        return day
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise RuntimeError(f'pinned scenario weather unavailable: {exc}') from exc
+
+
 class Scenario:
     def __init__(self, booster, ref, schema, manifest, threshold, budget, cells):
-        try:
-            frame = parse_payload(json.loads(REPLAY_PATH.read_text()))
-        except (OSError, ValueError, KeyError) as exc:
-            raise HTTPException(503, detail=f'scenario weather unavailable: {exc}') from exc
+        self.frame = load_pinned_weather()
         tz = load_region('houston')['tz']
-        dates = frame.hour_utc.dt.tz_convert(tz).dt.date
-        self.frame = frame.loc[dates.astype(str) == REPLAY_DATE_LOCAL].copy()
-        if len(self.frame) != 24 or not self.frame.hour_utc.diff().iloc[1:].eq(pd.Timedelta(hours=1)).all():
-            raise HTTPException(503, detail='pinned scenario day missing or incomplete')
         self.hours = set(self.frame.hour_utc)
         self.tz = tz
         # score_at uses only these immutable inputs; it does not need a running worker.

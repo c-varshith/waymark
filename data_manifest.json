@@ -228,6 +228,12 @@
         },
         "coverage_start_utc": "2016-01-01 00:00",
         "coverage_end_utc": "2022-12-31 23:00"
+      },
+      "scenario_replay_fixture": {
+        "path": "fixtures/houston_replay_2026-12-04.json",
+        "sha256": "92d120117cd3d79560cf55cef13d301e47490be6235d7f64002c329d8ede8ff1",
+        "replay_date_local": "2026-12-04",
+        "source": "summaries/open_meteo_raw_response.json"
       }
     },
     "osm_roads": {

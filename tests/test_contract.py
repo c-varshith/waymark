@@ -9,7 +9,7 @@ from scripts.save_contract import CONTRACT_DIR, capture_contracts
 NAMES = ("health", "cells", "scores", "care_gaps", "hospitals", "snapshot_meta",
          "ws_snapshot", "ws_status", "ws_heartbeat", "scenario_profile", "scenario_presets",
          "scenario_scores", "scenario_care_gaps", "action_create", "action_get", "action_list",
-         "action_patch", "action_public", "action_error")
+         "action_patch", "action_public", "action_error", "model_card")
 
 
 def key_shape(value):
