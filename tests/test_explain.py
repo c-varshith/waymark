@@ -65,3 +65,31 @@ def test_fixture_refused(state, monkeypatch):
     with TestClient(api.app) as client:
         cell = api._read_cells().iloc[0]['cell']
         assert client.get('/api/explain/' + cell).status_code == 503
+
+
+def test_cache_changes_when_weather_changes_within_same_hour(state):
+    with TestClient(api.app) as client:
+        wait_snapshot(state)
+        before = client.get('/api/scores').json()
+        cell = before['scores'][0]['cell']
+        path = '/api/explain/' + cell
+        first = client.get(path)
+        assert first.status_code == 200
+        first_values = {item['feature']: item['value'] for item in first.json()['contributions']}
+        keys_before = set(state.explain_cache)
+        hour = pd.Timestamp(before['hour_utc'])
+        mask = state.weather.frame.hour_utc == hour
+        assert mask.sum() == 1
+        state.weather.frame.loc[mask, 'temp'] += 20
+        state.weather.frame.loc[mask, 'precip'] += 20
+        client.portal.call(state.worker.score_once)
+        after = client.get('/api/scores').json()
+        assert after['snapshot_id'] > before['snapshot_id']
+        assert after['hour_utc'] == before['hour_utc']
+        second = client.get(path)
+        assert second.status_code == 200, second.text
+        second_values = {item['feature']: item['value'] for item in second.json()['contributions']}
+        assert second_values['temp'] == first_values['temp'] + 20
+        assert second_values['precip'] == first_values['precip'] + 20
+        assert len(set(state.explain_cache) - keys_before) == 1
+        assert second.json()['risk_index'] == next(row['risk_index'] for row in after['scores'] if row['cell'] == cell)
