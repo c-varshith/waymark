@@ -66,6 +66,14 @@ def capture_contracts():
                         payload["row_count"] = len(payload[key])
                         payload[key] = payload[key][:5]
                     result[name] = payload
+                for name, params in (("report_live", {}), ("report_scenario", {"at": hour})):
+                    path = f"/api/report/{cell}"
+                    response = client.get(path, params=params)
+                    response.raise_for_status()
+                    result[name] = response.json()
+                    markdown = client.get(path, params={**params, "format": "md"})
+                    markdown.raise_for_status()
+                    result[name + "_md"] = markdown.text
                 with client.websocket_connect("/ws/risk") as websocket:
                     for _ in range(20):
                         message = websocket.receive_json()
@@ -89,8 +97,10 @@ def main():
     contracts = capture_contracts()
     CONTRACT_DIR.mkdir(parents=True, exist_ok=True)
     for name, payload in contracts.items():
-        (CONTRACT_DIR / f"{name}.json").write_text(json.dumps(payload, indent=2) + "\n")
-        print(f"wrote {CONTRACT_DIR / (name + '.json')}")
+        suffix = ".md" if name.endswith("_md") else ".json"
+        stem = name.removesuffix("_md")
+        (CONTRACT_DIR / f"{stem}{suffix}").write_text(payload if suffix == ".md" else json.dumps(payload, indent=2) + "\n")
+        print(f"wrote {CONTRACT_DIR / (stem + suffix)}")
     print(f"contracts: {len(contracts)}; scoring uses saved replay weather, labelled in each response")
 
 

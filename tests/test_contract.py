@@ -54,3 +54,16 @@ def test_scenario_explain_contract_key_sets(actual):
     assert set(current["weather"]) == set(saved["weather"])
     assert len(current["contributions"]) == len(saved["contributions"]) == 13
     assert all(set(row) == set(saved["contributions"][0]) for row in current["contributions"])
+
+
+@pytest.mark.parametrize("name", ["report_live", "report_scenario"])
+def test_report_contracts(actual, name):
+    saved = json.loads((CONTRACT_DIR / f"{name}.json").read_text())
+    current = actual[name]
+    assert set(current) == set(saved)
+    for key in ("centroid", "snapshot", "risk", "care", "drivers"):
+        assert set(current[key]) == set(saved[key])
+    assert set(current["snapshot"]["weather"]) == set(saved["snapshot"]["weather"])
+    expected = (CONTRACT_DIR / f"{name}.md").read_text()
+    headings = lambda text: [line for line in text.splitlines() if line.startswith("#")]
+    assert headings(actual[name + "_md"]) == headings(expected)

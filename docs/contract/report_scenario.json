@@ -1,0 +1,97 @@
+{
+  "title": "WAYMARK Houston cell report \u2014 scenario replay \u2014 2026-12-04",
+  "generated_at": "2026-12-05T22:13:44.735764+00:00",
+  "cell": "89446c06923ffff",
+  "centroid": {
+    "lat": 29.771732083707768,
+    "lon": -95.3183047028336
+  },
+  "snapshot": {
+    "mode": "scenario",
+    "snapshot_id": null,
+    "hour_utc": "2026-12-04T06:00:00+00:00",
+    "local_label": "2026-12-04 00:00 CST",
+    "weather": {
+      "source": "scenario_replay",
+      "is_live": false,
+      "stale": false,
+      "age_seconds": null,
+      "fetched_at_utc": null,
+      "out_of_range": []
+    },
+    "replay_date_local": "2026-12-04"
+  },
+  "risk": {
+    "index": 1.8285,
+    "flagged": false,
+    "threshold": 95.0,
+    "rank": 800,
+    "of": 846
+  },
+  "care": {
+    "hospital_name": "Lyndon B. Johnson General Hospital",
+    "hospital_emergency": "yes",
+    "hospital_km": 4.39972984211909,
+    "care_gap": false,
+    "priority": 0.008044906016314756,
+    "d75_km": 3.5633346906253607
+  },
+  "drivers": {
+    "top_positive": [
+      {
+        "feature": "dow",
+        "label": "Day of week",
+        "value": 4.0,
+        "contribution": 0.06535206895415854,
+        "direction": "raises"
+      },
+      {
+        "feature": "weekend",
+        "label": "Weekend",
+        "value": 0.0,
+        "contribution": 0.009742287462404815,
+        "direction": "raises"
+      },
+      {
+        "feature": "precip",
+        "label": "Precipitation",
+        "value": 23.8,
+        "contribution": 0.0007270620082575229,
+        "direction": "raises"
+      }
+    ],
+    "top_negative": [
+      {
+        "feature": "hour_cos",
+        "label": "Hour (cosine)",
+        "value": 1.0,
+        "contribution": -0.5150605948015488,
+        "direction": "lowers"
+      },
+      {
+        "feature": "major_road_km",
+        "label": "Major road length",
+        "value": 0.0,
+        "contribution": -0.5130544121256507,
+        "direction": "lowers"
+      },
+      {
+        "feature": "road_km",
+        "label": "Road length",
+        "value": 0.7114284045892189,
+        "contribution": -0.2790611183907126,
+        "direction": "lowers"
+      }
+    ]
+  },
+  "prompts": [],
+  "limits": [
+    "Coverage is limited to Houston.",
+    "The index is a relative ranking, not a probability.",
+    "Replayed or scenario weather is labelled when used.",
+    "Hospital distances are straight-line distances.",
+    "D75 is the 75th percentile of cell-to-nearest-hospital straight-line distances.",
+    "This is a planning view, not dispatch.",
+    "Contributors are model signals, not proven causes."
+  ]
+}

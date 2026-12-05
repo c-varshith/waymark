@@ -16,12 +16,14 @@ import h3
 import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
 from api.weather import ATTRIBUTION as WEATHER_ATTRIBUTION, CACHE_PATH, WeatherClient
 from api.scoring_worker import ScoringWorker, build_features
 from api.scenario import REPLAY_DATE_LOCAL, SCENARIO_WEATHER, Scenario
 from api.prompts import LABELS, PROMPTS
+from api.limits import LIMITS
+from api.report import render_markdown
 from common.features import FEATURES
 from api.ws_hub import SnapshotHub
 from common.config import PROCESSED, ROOT, load_region
@@ -385,6 +387,61 @@ def explain(cell: str, request: Request):
             'unit': 'model units (log-odds)', 'contributions': cached['contributions'],
             'top_positive': cached['top_positive'], 'top_negative': cached['top_negative'],
             'prompts': cached['prompts'], 'caveat': 'Contributions describe the model, not proven causes.'}
+
+
+@app.get('/api/report/{cell}')
+def report(cell: str, request: Request):
+    output_format = request.query_params.get('format', 'json')
+    if output_format not in ('json', 'md'):
+        raise HTTPException(422, detail='invalid_format')
+    cells = _read_cells()
+    matching = cells[cells.cell == cell]
+    if matching.empty:
+        raise HTTPException(404, detail='cell_not_found')
+    _need_care()
+    at = request.query_params.get('at')
+    data = _scenario_scores(at) if at is not None else scores()
+    if data['mode'] not in ('live', 'scenario'):
+        raise HTTPException(503, detail='live snapshot unavailable')
+    care = _care_from_scores(data)
+    drivers = explain(cell, request)
+    score = next(item for item in data['scores'] if item['cell'] == cell)
+    distance = next(item for item in care['cells'] if item['cell'] == cell)
+    if drivers['risk_index'] != score['risk_index'] or drivers['flagged'] != score['flagged']:
+        raise HTTPException(503, detail='snapshot changed; retry')
+    if data['mode'] == 'live' and (not STATE.worker or not STATE.worker.snapshot or
+                                   STATE.worker.snapshot['snapshot_id'] != data['snapshot_id']):
+        raise HTTPException(503, detail='snapshot changed; retry')
+    local = pd.Timestamp(data['hour_utc']).tz_convert(load_region('houston')['tz'])
+    if data['mode'] == 'scenario':
+        label = f'scenario replay — {REPLAY_DATE_LOCAL}'
+    elif not data['weather']['is_live']:
+        label = 'replay weather'
+    else:
+        label = 'live weather'
+    row = matching.iloc[0]
+    payload = {
+        'title': f'WAYMARK Houston cell report — {label}',
+        'generated_at': pd.Timestamp.now(tz='UTC').isoformat(),
+        'cell': cell, 'centroid': {'lat': float(row.lat), 'lon': float(row.lon)},
+        'snapshot': {'mode': data['mode'], 'snapshot_id': data['snapshot_id'],
+                     'hour_utc': data['hour_utc'], 'local_label': local.strftime('%Y-%m-%d %H:%M %Z'),
+                     'weather': data['weather'],
+                     'replay_date_local': REPLAY_DATE_LOCAL if data['mode'] == 'scenario' else None},
+        'risk': {'index': score['risk_index'], 'flagged': score['flagged'], 'threshold': data['threshold'],
+                 'rank': 1 + sum(other['risk_index'] > score['risk_index'] for other in data['scores']),
+                 'of': len(data['scores'])},
+        'care': {key: distance[key] for key in ('hospital_name', 'hospital_emergency', 'hospital_km', 'care_gap', 'priority')},
+        'drivers': {'top_positive': drivers['top_positive'], 'top_negative': drivers['top_negative']},
+        'prompts': drivers['prompts'], 'limits': list(LIMITS),
+    }
+    payload['care']['d75_km'] = care['d75_km']
+    headers = {}
+    if request.query_params.get('download') == '1':
+        headers['Content-Disposition'] = f'attachment; filename="waymark-{cell}.{output_format}"'
+    if output_format == 'md':
+        return PlainTextResponse(render_markdown(payload), media_type='text/markdown', headers=headers)
+    return JSONResponse(payload, headers=headers)
 
 
 @app.get('/api/changes')
