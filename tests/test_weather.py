@@ -82,13 +82,29 @@ class T(unittest.TestCase):
         c = W.WeatherClient(get=get, sleep=sleeps.append, clock=clock)
         self.assertFalse(c.refresh())
         self.assertEqual((len(calls), c.request_count, c.attempts_last_refresh, sleeps), (1, 1, 1, []))
-        self.assertEqual(c.status()["rate_limit"]["wait_seconds"], 900)
+        self.assertEqual(c.status()["rate_limit"]["wait_seconds"], 22778)
         self.assertIn("Daily API", c.status()["rate_limit"]["reason"])
+        self.assertEqual(c.status()["last_429_reason"], "Daily API request limit exceeded.")
+        self.assertIsNotNone(c.status()["rate_limited_until_utc"])
         self.assertFalse(c.refresh())
         self.assertEqual(c.request_count, 1)
-        clock.t += 900
+        clock.t += 22778
         self.assertFalse(c.refresh())
         self.assertEqual(c.request_count, 2)
+
+    def test_daily_and_short_429_retry_caps(self):
+        class Limited:
+            status_code = 429
+            headers = {"Retry-After": "50000"}
+            def __init__(self, reason): self.reason = reason
+            def json(self): return {"reason": self.reason}
+        for reason, expected in (("DAILY quota exceeded", 28800), ("Minutely quota exceeded", 900)):
+            clock = Clock()
+            c = W.WeatherClient(get=lambda *a, **k: Limited(reason), clock=clock)
+            self.assertFalse(c.refresh())
+            self.assertEqual(c.request_count, 1)
+            self.assertEqual(c.status()["rate_limit"]["wait_seconds"], expected)
+            self.assertEqual(c.next_attempt_at, clock.t + expected)
 
     def test_cache_saves_original_fetch_time_and_ages(self):
         import tempfile

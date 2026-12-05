@@ -32,6 +32,7 @@ TIMEOUT_S = 15
 ATTRIBUTION = "Weather data by Open-Meteo.com (https://open-meteo.com/), licensed CC BY 4.0"
 CACHE_PATH = ROOT / "data" / "cache" / "weather_last.json"
 MAX_RETRY_AFTER_S = 900
+MAX_DAILY_RETRY_AFTER_S = 28_800
 
 HOURLY_VARS = {canon: names[0] for canon, names in ALIASES.items()}
 EXPECTED_UNITS = {
@@ -187,7 +188,7 @@ class WeatherClient:
         except OSError as exc:
             log.warning("weather cache write failed: %s", exc)
 
-    def _retry_delay(self, header):
+    def _retry_delay(self, header, daily=False):
         try:
             delay = float(header)
         except (TypeError, ValueError):
@@ -195,7 +196,8 @@ class WeatherClient:
                 delay = parsedate_to_datetime(header).timestamp() - self._clock()
             except (TypeError, ValueError, OverflowError):
                 delay = REFRESH_S
-        return max(1.0, min(delay, MAX_RETRY_AFTER_S))
+        cap = MAX_DAILY_RETRY_AFTER_S if daily else MAX_RETRY_AFTER_S
+        return max(1.0, min(delay, cap))
 
     def _fetch_once(self) -> None:
         self.request_count += 1
@@ -206,7 +208,8 @@ class WeatherClient:
             except (ValueError, AttributeError):
                 reason = None
             retry_after = resp.headers.get("Retry-After")
-            delay = self._retry_delay(retry_after)
+            daily = isinstance(reason, str) and "daily" in reason.casefold()
+            delay = self._retry_delay(retry_after, daily=daily)
             self.next_attempt_at = self._clock() + delay
             self.rate_limit = {"status": 429, "retry_after": retry_after, "reason": reason, "wait_seconds": delay}
             self.last_error = f"HTTP 429: {reason or 'rate limited'}"
@@ -271,6 +274,8 @@ class WeatherClient:
             "request_count": self.request_count,
             "rate_limit": self.rate_limit,
             "next_attempt_utc": None if self.next_attempt_at is None else datetime.fromtimestamp(self.next_attempt_at, timezone.utc).isoformat(),
+            "rate_limited_until_utc": None if self.next_attempt_at is None else datetime.fromtimestamp(self.next_attempt_at, timezone.utc).isoformat(),
+            "last_429_reason": None if self.rate_limit is None else self.rate_limit["reason"],
             "attribution": ATTRIBUTION,
         }
 

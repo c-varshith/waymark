@@ -39,6 +39,15 @@ def test_health_attribution(app_state):
         assert ATTRIBUTION in response.json()["attributions"]
 
 
+def test_health_shows_rate_limit_details(app_state):
+    app_state.weather.rate_limit = {"reason": "Daily API request limit exceeded."}
+    app_state.weather.next_attempt_at = time.time() + 600
+    with TestClient(api.app) as client:
+        weather = client.get("/api/health").json()["weather"]
+        assert weather["last_429_reason"] == "Daily API request limit exceeded."
+        assert weather["rate_limited_until_utc"] is not None
+
+
 def test_health_degraded_without_scoring_snapshot(app_state, monkeypatch):
     monkeypatch.setenv("WAYMARK_MODE", "fixture")
     with TestClient(api.app) as client:
