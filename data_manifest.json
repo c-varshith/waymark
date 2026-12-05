@@ -1,0 +1,340 @@
+{
+  "generated_utc": "2026-12-05T13:49:26+00:00",
+  "region": "houston",
+  "note": "file_modified_utc is a proxy for retrieval time",
+  "datasets": {
+    "us_accidents": {
+      "source_url": "https://www.kaggle.com/datasets/sobhanmoosavi/us-accidents",
+      "license": "CC BY-NC-SA 4.0 (confirm on the dataset page; cite the authors as the page asks)",
+      "description": "Recorded incidents from MapQuest and Bing feeds, Feb 2016 to Mar 2023; not police crash data",
+      "raw_file": {
+        "path": "data/raw/US_Accidents_March23.csv",
+        "bytes": 3058183727,
+        "sha256": "e3e9f962e3e2289db1bdce91623abbcf9ba4d7bfc1adb091c8aeee6c2639d204",
+        "file_modified_utc": "2026-12-05T12:34:45+00:00"
+      },
+      "processed_file": {
+        "path": "data/processed/crashes_houston.parquet",
+        "bytes": 887272,
+        "sha256": "3c15cca1cae0586a726c66b5ca118376707c0e944dc146b4c07ede6dc2867123",
+        "file_modified_utc": "2026-12-05T13:31:28+00:00"
+      },
+      "audit": {
+        "rows_total": 7728394,
+        "rows_tx": 582837,
+        "rows_tx_missing_coords": 0,
+        "rows_in_box": 27744,
+        "unparseable_time": 0,
+        "dropped_dst_ambiguous_or_nonexistent": 6,
+        "city_not_houston_in_box": 5,
+        "duplicate_ids_dropped": 0,
+        "rows_kept": 27738,
+        "coverage_start_utc": "2016-06-15 01:00:00+00:00",
+        "coverage_end_utc": "2023-03-28 17:00:00+00:00",
+        "median_monthly_incidents": 352.5,
+        "gap_months": [
+          "2016-01",
+          "2016-02",
+          "2016-03",
+          "2016-04",
+          "2016-05",
+          "2023-02",
+          "2023-03"
+        ],
+        "positive_cell_hours_proxy": {
+          "all": 26212,
+          "train": 18115,
+          "test": 3994,
+          "val": 3729,
+          "outside": 374
+        },
+        "warnings": [
+          "coverage gaps in months: 2016-01, 2016-02, 2016-03, 2016-04, 2016-05, 2023-02, 2023-03"
+        ],
+        "monthly_counts": {
+          "2016-01": 0,
+          "2016-02": 0,
+          "2016-03": 0,
+          "2016-04": 0,
+          "2016-05": 0,
+          "2016-06": 109,
+          "2016-07": 335,
+          "2016-08": 353,
+          "2016-09": 303,
+          "2016-10": 346,
+          "2016-11": 610,
+          "2016-12": 462,
+          "2017-01": 590,
+          "2017-02": 460,
+          "2017-03": 421,
+          "2017-04": 477,
+          "2017-05": 341,
+          "2017-06": 395,
+          "2017-07": 316,
+          "2017-08": 384,
+          "2017-09": 355,
+          "2017-10": 461,
+          "2017-11": 428,
+          "2017-12": 336,
+          "2018-01": 364,
+          "2018-02": 422,
+          "2018-03": 414,
+          "2018-04": 414,
+          "2018-05": 389,
+          "2018-06": 352,
+          "2018-07": 319,
+          "2018-08": 394,
+          "2018-09": 269,
+          "2018-10": 305,
+          "2018-11": 344,
+          "2018-12": 300,
+          "2019-01": 412,
+          "2019-02": 368,
+          "2019-03": 246,
+          "2019-04": 331,
+          "2019-05": 329,
+          "2019-06": 270,
+          "2019-07": 268,
+          "2019-08": 323,
+          "2019-09": 346,
+          "2019-10": 413,
+          "2019-11": 290,
+          "2019-12": 271,
+          "2020-01": 263,
+          "2020-02": 268,
+          "2020-03": 178,
+          "2020-04": 128,
+          "2020-05": 173,
+          "2020-06": 167,
+          "2020-07": 130,
+          "2020-08": 130,
+          "2020-09": 255,
+          "2020-10": 368,
+          "2020-11": 455,
+          "2020-12": 502,
+          "2021-01": 438,
+          "2021-02": 357,
+          "2021-03": 267,
+          "2021-04": 261,
+          "2021-05": 359,
+          "2021-06": 374,
+          "2021-07": 304,
+          "2021-08": 308,
+          "2021-09": 411,
+          "2021-10": 354,
+          "2021-11": 357,
+          "2021-12": 418,
+          "2022-01": 382,
+          "2022-02": 347,
+          "2022-03": 493,
+          "2022-04": 491,
+          "2022-05": 389,
+          "2022-06": 270,
+          "2022-07": 354,
+          "2022-08": 428,
+          "2022-09": 405,
+          "2022-10": 210,
+          "2022-11": 292,
+          "2022-12": 416,
+          "2023-01": 398,
+          "2023-02": 2,
+          "2023-03": 1
+        }
+      }
+    },
+    "weather": {
+      "source_url": "https://archive-api.open-meteo.com/v1/archive",
+      "license": "CC BY 4.0, free API for non-commercial use; attribution: Weather data by Open-Meteo.com",
+      "description": "Hourly UTC history, one point for Houston; degC, %, mm, %, km/h",
+      "raw_files": [
+        {
+          "path": "data/raw/weather/houston_2016.json",
+          "bytes": 365549,
+          "sha256": "36a8fd06fb71357d23a71a409c2ac22d52e6872fcd8d8fb4035ab24dd24a819f",
+          "file_modified_utc": "2026-12-05T12:41:47+00:00"
+        },
+        {
+          "path": "data/raw/weather/houston_2017.json",
+          "bytes": 365533,
+          "sha256": "93e8adc33fa6ef6447bfcaa9f3517d98e0ded86653d2f5563b264d3081a0b80a",
+          "file_modified_utc": "2026-12-05T12:41:49+00:00"
+        },
+        {
+          "path": "data/raw/weather/houston_2018.json",
+          "bytes": 366429,
+          "sha256": "c1ecabd5e12898bdd4a4d45bd1d14080dd83184f07567ca039415ad8c182270b",
+          "file_modified_utc": "2026-12-05T12:41:50+00:00"
+        },
+        {
+          "path": "data/raw/weather/houston_2019.json",
+          "bytes": 365657,
+          "sha256": "e4f6bcf096e1e4b95bab67219b650a4d3c755d2983811a45c9e9470854202ffe",
+          "file_modified_utc": "2026-12-05T12:41:51+00:00"
+        },
+        {
+          "path": "data/raw/weather/houston_2020.json",
+          "bytes": 366747,
+          "sha256": "839fa24173b9db1c1b4310917b79ea85df59aaa81735242507bd05d56c75adf6",
+          "file_modified_utc": "2026-12-05T12:41:52+00:00"
+        },
+        {
+          "path": "data/raw/weather/houston_2021.json",
+          "bytes": 365552,
+          "sha256": "c134922acb01f9edf67ed29b43979d3fa5d8b1be80547987c321895dc05d943a",
+          "file_modified_utc": "2026-12-05T12:41:53+00:00"
+        },
+        {
+          "path": "data/raw/weather/houston_2022.json",
+          "bytes": 364103,
+          "sha256": "7d58a351d5ae7b84fd0f3cfe87eacb04f27d67642baf2ff1b0e592dc8ab35866",
+          "file_modified_utc": "2026-12-05T12:41:54+00:00"
+        }
+      ],
+      "processed_file": {
+        "path": "data/processed/weather_houston.parquet",
+        "bytes": 803115,
+        "sha256": "2cef1282db710c909527e7724f77e6926e0e2935f7426000fd9e570520f11094",
+        "file_modified_utc": "2026-12-05T13:27:35+00:00"
+      },
+      "audit": {
+        "files": [
+          "houston_2016.json",
+          "houston_2017.json",
+          "houston_2018.json",
+          "houston_2019.json",
+          "houston_2020.json",
+          "houston_2021.json",
+          "houston_2022.json"
+        ],
+        "rows_read": 61368,
+        "duplicate_hours_dropped": 0,
+        "rows_outside_study_range": 0,
+        "expected_hours": 61368,
+        "present_hours": 61368,
+        "missing_hours": 0,
+        "null_counts": {
+          "temp": 0,
+          "humidity": 0,
+          "precip": 0,
+          "cloud": 0,
+          "wind": 0
+        },
+        "out_of_plausible_range": {
+          "temp": 0,
+          "humidity": 0,
+          "precip": 0,
+          "cloud": 0,
+          "wind": 0
+        },
+        "coverage_start_utc": "2016-01-01 00:00",
+        "coverage_end_utc": "2022-12-31 23:00"
+      }
+    },
+    "osm_roads": {
+      "source_url": "https://download.geofabrik.de/north-america/us/texas-latest.osm.pbf",
+      "license": "ODbL 1.0; attribution: OpenStreetMap contributors",
+      "osm_snapshot_utc": "2026-12-04T21:21:30Z",
+      "source_file": {
+        "path": "data/raw/osm/texas-latest.osm.pbf",
+        "bytes": 730055926,
+        "sha256": "ea986ac16493ce5f36c16ab169c50df4296eac07c0254c7e21c6db6001fd48ca",
+        "file_modified_utc": "2026-12-05T13:07:41+00:00"
+      },
+      "extract": {
+        "path": "data/raw/osm/houston_roads.osm",
+        "bytes": 19598878,
+        "sha256": "dd30bbe325aa62daaed3b901949fe75094553ffeab327d0f73236ee58209ba1d",
+        "file_modified_utc": "2026-12-05T13:31:56+00:00"
+      },
+      "processed_file": {
+        "path": "data/processed/houston_roads.graphml",
+        "bytes": 26290329,
+        "sha256": "d12c99e9168584a2373b155266ef3fa32b4e6c2dc5c3255795f5634b712eb001",
+        "file_modified_utc": "2026-12-05T13:32:31+00:00"
+      },
+      "audit": {
+        "source_file": "houston_roads.osm",
+        "osm_snapshot_utc": "2026-12-04T21:21:30Z",
+        "nodes_before_filter": 28965,
+        "edges_before_filter": 73178,
+        "edges_dropped_non_driving": 15188,
+        "nodes": 23969,
+        "edges": 57990,
+        "directed_edge_km": 3704.8,
+        "note": "two-way streets appear as two directed edges; Phase 2 must count them once",
+        "junction_nodes_street_count_ge_3": 16122,
+        "nodes_outside_box": 375,
+        "bounds_lon_lat": [
+          -95.4417398,
+          29.710764,
+          -95.290508,
+          29.813706
+        ],
+        "highway_classes": {
+          "residential": 23710,
+          "service": 16915,
+          "secondary": 7165,
+          "tertiary": 6442,
+          "primary": 1571,
+          "unclassified": 1330,
+          "secondary_link": 317,
+          "motorway_link": 245,
+          "motorway": 173,
+          "primary_link": 84,
+          "tertiary_link": 38
+        }
+      }
+    },
+    "osm_hospitals": {
+      "source_url": "https://download.geofabrik.de/north-america/us/texas-latest.osm.pbf",
+      "license": "ODbL 1.0; attribution: OpenStreetMap contributors",
+      "osm_snapshot_utc": "2026-12-04T21:21:30Z",
+      "extract": {
+        "path": "data/raw/osm/houston_hospitals.geojson",
+        "bytes": 63464,
+        "sha256": "76080840f416de0c45ac69d355ce1adfcd28246826555ed8c859c965a614e074",
+        "file_modified_utc": "2026-12-05T13:32:04+00:00"
+      },
+      "manual_additions": {
+        "path": "data/raw/hospitals_manual.csv",
+        "bytes": 508,
+        "sha256": "d8c990c838f757a15694cf554df684bf2bae1f82ae69abc43e31b75eb96ac15d",
+        "file_modified_utc": "2026-12-05T13:49:13+00:00"
+      },
+      "processed_file": {
+        "path": "data/processed/hospitals_houston.parquet",
+        "bytes": 6118,
+        "sha256": "01ac8f92a078d368a72d6c5b012cb5a2ab73842ea7207b25175652e0606600bc",
+        "file_modified_utc": "2026-12-05T13:49:19+00:00"
+      },
+      "audit": {
+        "features_with_geometry": 51,
+        "features_without_geometry": 0,
+        "after_exact_dedup": 29,
+        "after_clip_to_hospital_box": 28,
+        "manual_entries_added": 1,
+        "manual_source_file": "data/raw/hospitals_manual.csv",
+        "hospital_box": [
+          -95.5215,
+          29.6154,
+          -95.2181,
+          29.9054
+        ],
+        "by_geometry": {
+          "LineString": 21,
+          "Point": 6,
+          "MultiPolygon": 1,
+          "manual_point": 1
+        },
+        "emergency_tag": {
+          "yes": 14,
+          "no": 9,
+          "unknown": 6
+        },
+        "unnamed": 2,
+        "close_pairs_for_hand_review": 4,
+        "osm_snapshot_utc": "2026-12-04T21:21:30Z"
+      }
+    }
+  }
+}

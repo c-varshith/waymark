@@ -9,7 +9,12 @@ import sys
 from pathlib import Path
 
 import requests
+import osmnx as ox
 
+ox.settings.overpass_url = "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+ox.settings.requests_timeout = 180
+ox.settings.use_cache = True
+ox.settings.cache_folder = "data/cache"
 RAW = Path("data/raw")
 BOXES = {  # west, south, east, north
     "houston": (-95.4215, 29.7154, -95.3181, 29.8054),
