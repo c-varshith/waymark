@@ -23,12 +23,14 @@ def build_features(cells, weather, hours):
 
 class ScoringWorker:
     def __init__(self, booster, ref, schema, manifest, threshold, budget, cells, weather,
-                 clock=lambda: pd.Timestamp.now(tz="UTC")):
+                 clock=lambda: pd.Timestamp.now(tz="UTC"), on_snapshot=None):
         self.booster, self.ref, self.schema, self.manifest = booster, ref, schema, manifest
         self.threshold, self.budget, self.cells, self.weather = threshold, budget, cells, weather
         self.clock = clock
         self.snapshot = None
         self.last_error = None
+        self.snapshot_id = 0
+        self.on_snapshot = on_snapshot
 
     def score_at(self, hour, weather_frame):
         selected = weather_frame[weather_frame.hour_utc == hour].copy()
@@ -63,8 +65,11 @@ class ScoringWorker:
             self.last_error = f"{type(exc).__name__}: {exc}"
             log.exception("scoring failed; retaining previous snapshot")
             return
-        self.snapshot = snapshot
+        self.snapshot_id += 1
+        self.snapshot = MappingProxyType({**snapshot, "snapshot_id": self.snapshot_id})
         self.last_error = None
+        if self.on_snapshot:
+            await self.on_snapshot()
 
     async def run_forever(self):
         while True:

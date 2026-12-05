@@ -15,10 +15,11 @@ from contextlib import asynccontextmanager
 import h3
 import numpy as np
 import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 
 from api.weather import ATTRIBUTION as WEATHER_ATTRIBUTION, CACHE_PATH, WeatherClient
 from api.scoring_worker import ScoringWorker
+from api.ws_hub import SnapshotHub
 from common.config import PROCESSED, ROOT, load_region
 from common.scoring import load_artifacts, sha256
 from common.care import care_gap, priority
@@ -48,6 +49,7 @@ class State:
         self.budget = None
         self.hospitals = self.care_cells = self.care_params = None
         self.care_error = None
+        self.hub = SnapshotHub()
 
 
 STATE = State()
@@ -100,8 +102,10 @@ async def lifespan(app: FastAPI):
         tasks.append(asyncio.create_task(STATE.weather.run_forever()))
     if STATE.booster is not None and os.environ.get("WAYMARK_MODE") != "fixture":
         STATE.worker = ScoringWorker(STATE.booster, STATE.ref, STATE.schema, STATE.manifest,
-                                     STATE.threshold, STATE.budget, _read_cells(), STATE.weather)
+                                     STATE.threshold, STATE.budget, _read_cells(), STATE.weather,
+                                     on_snapshot=_publish_snapshot)
         tasks.append(asyncio.create_task(STATE.worker.run_forever()))
+    tasks.append(asyncio.create_task(_watch_status()))
     try:
         yield
     finally:
@@ -190,6 +194,7 @@ def scores():
         weather = STATE.weather.status()
         stale = weather["stale"]
         return {"mode": "live", "region": "houston", "hour_utc": snapshot["hour_utc"],
+                "snapshot_id": snapshot["snapshot_id"],
                 "scored_at_utc": snapshot["scored_at_utc"], "threshold": snapshot["threshold"],
                 "flagged_count": None if stale else snapshot["flagged_count"],
                 "weather": {"stale": stale, "age_seconds": weather["age_seconds"],
@@ -207,6 +212,7 @@ def scores():
     w = STATE.weather.status()
     return {
         "mode": "fixture",
+        "snapshot_id": None,
         "note": "Fixture data. Values are seeded random numbers, not model predictions.",
         "region": "houston",
         "hour_utc": hour.isoformat(),
@@ -238,8 +244,12 @@ def hospitals():
 @app.get("/api/care-gaps")
 def care_gaps():
     _need_care()
-    score_data = scores()
+    return _care_from_scores(scores())
+
+
+def _care_from_scores(score_data):
     by_cell = STATE.care_cells.set_index("cell")
+    by_hospital = STATE.hospitals.set_index("osm_id")
     result = []
     for entry in score_data["scores"]:
         distance = by_cell.loc[entry["cell"]]
@@ -248,14 +258,133 @@ def care_gaps():
                                                   float(distance.hospital_km), STATE.care_params["d75_km"])
         result.append({"cell": entry["cell"], "risk_index": entry["risk_index"], "flagged": flag,
                        "hospital_km": float(distance.hospital_km), "hospital_id": str(distance.hospital_id),
+                       "hospital_name": str(distance.hospital_name),
+                       "hospital_emergency": str(by_hospital.loc[distance.hospital_id, "emergency"]),
                        "care_gap": gap, "priority": priority(entry["risk_index"], float(distance.hospital_km))})
     w = score_data.get("weather", STATE.weather.status())
     stale = w["stale"]
     return {"mode": score_data["mode"], "hour_utc": score_data["hour_utc"],
+            "snapshot_id": score_data.get("snapshot_id"),
             "d75_km": STATE.care_params["d75_km"], "threshold": score_data["threshold"],
             "care_gap_count": None if stale else sum(x["care_gap"] is True for x in result),
             "weather": w, "weather_stale": stale, "note": CARE_NOTE,
             "attributions": ATTRIBUTIONS, "cells": result}
+
+
+def _status_message():
+    weather = STATE.weather.status()
+    fields = {k: weather[k] for k in ("source", "is_live", "stale", "age_seconds")}
+    if os.environ.get("WAYMARK_MODE") == "fixture":
+        return {"schema": 1, "type": "status", "state": "fixture", "reason": "fixture mode", "weather": fields}
+    reason = None
+    if STATE.booster is None:
+        reason = "model unavailable"
+    elif not weather["available"]:
+        reason = "weather unavailable"
+    elif weather["stale"]:
+        reason = "weather stale"
+    elif not STATE.worker or STATE.worker.snapshot is None:
+        reason = "score snapshot unavailable"
+    elif STATE.worker.last_error:
+        reason = STATE.worker.last_error
+    elif STATE.care_cells is None:
+        reason = "care data unavailable"
+    else:
+        try:
+            _need_weather()
+            if STATE.worker.snapshot["hour_utc"] != pd.Timestamp.now(tz="UTC").floor("h").isoformat():
+                reason = "score snapshot not current"
+        except HTTPException:
+            reason = "weather does not cover current hour"
+    return {"schema": 1, "type": "status", "state": "degraded" if reason else "ok", "reason": reason, "weather": fields}
+
+
+def _snapshot_message():
+    status = _status_message()
+    if status["state"] != "ok":
+        return status
+    try:
+        score_data = scores()
+        _need_care()
+        return {"schema": 1, "type": "snapshot", "snapshot_id": score_data["snapshot_id"],
+                "scores": score_data, "care_gaps": _care_from_scores(score_data)}
+    except HTTPException as exc:
+        return {**status, "state": "degraded", "reason": str(exc.detail)}
+
+
+async def _publish_snapshot():
+    STATE.hub.publish(_snapshot_message())
+
+
+async def _watch_status():
+    previous = None
+    while True:
+        status = _status_message()
+        key = (status["state"], status["reason"], status["weather"]["source"], status["weather"]["is_live"], status["weather"]["stale"])
+        if key != previous:
+            STATE.hub.publish(_snapshot_message() if status["state"] == "ok" else status)
+            previous = key
+        await asyncio.sleep(1)
+
+
+@app.get("/api/snapshot/meta")
+def snapshot_meta():
+    if not STATE.worker or STATE.worker.snapshot is None:
+        raise HTTPException(503, detail="no score snapshot")
+    status = _status_message()
+    snapshot = STATE.worker.snapshot
+    result = {"snapshot_id": snapshot["snapshot_id"], "hour_utc": snapshot["hour_utc"],
+              "computed_at": snapshot["scored_at_utc"], "state": status["state"], "weather": status["weather"],
+              "flagged_count": None, "care_gap_count": None}
+    if status["state"] == "ok":
+        message = _snapshot_message()
+        if message["type"] != "snapshot":
+            raise HTTPException(503, detail=message["reason"])
+        result["flagged_count"] = message["scores"]["flagged_count"]
+        result["care_gap_count"] = message["care_gaps"]["care_gap_count"]
+    return result
+
+
+_ORIGINS = {"http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:8000", "http://localhost:8000"}
+WS_HEARTBEAT_SECONDS = 15
+
+
+@app.websocket("/ws/risk")
+async def risk_websocket(websocket: WebSocket):
+    origin = websocket.headers.get("origin")
+    if origin is not None and origin not in _ORIGINS:
+        await websocket.close(code=1008)
+        return
+    queue = STATE.hub.register()
+    if queue is None:
+        await websocket.close(code=1013)
+        return
+    await websocket.accept()
+
+    async def sender():
+        await websocket.send_json(_snapshot_message())
+        while True:
+            try:
+                message = await asyncio.wait_for(queue.get(), timeout=WS_HEARTBEAT_SECONDS)
+            except asyncio.TimeoutError:
+                w = STATE.weather.status()
+                snapshot = STATE.worker.snapshot if STATE.worker else None
+                message = {"schema": 1, "type": "heartbeat", "server_time_utc": pd.Timestamp.now(tz="UTC").isoformat(),
+                           "snapshot_id": snapshot["snapshot_id"] if snapshot else None, "weather_age_seconds": w["age_seconds"]}
+            if message["type"] == "snapshot" and _status_message()["state"] != "ok":
+                message = _status_message()
+            await websocket.send_json(message)
+
+    task = asyncio.create_task(sender())
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        pass
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        STATE.hub.unregister(queue)
 
 
 if __name__ == "__main__":
