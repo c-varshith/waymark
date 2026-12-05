@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import time
+import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -18,6 +19,8 @@ REPLAY = ROOT / "summaries" / "open_meteo_raw_response.json"
 
 def capture_contracts():
     env = {"WAYMARK_NO_WEATHER_REFRESH": "1", "WAYMARK_WEATHER_SOURCE": f"replay_shifted:{REPLAY}"}
+    temp_db = tempfile.TemporaryDirectory(prefix="waymark-contract-")
+    env["WAYMARK_ACTION_DB"] = str(Path(temp_db.name) / "waymark.db")
     previous_state, previous_heartbeat = api.STATE, api.WS_HEARTBEAT_SECONDS
     try:
         with patch.dict(os.environ, env):
@@ -74,6 +77,25 @@ def capture_contracts():
                     markdown = client.get(path, params={**params, "format": "md"})
                     markdown.raise_for_status()
                     result[name + "_md"] = markdown.text
+                action_data = {"cell": cell, "area_label": "Demo district", "category": "signage",
+                               "title": "Demo sign review", "description": "Rehearsal item", "is_demo": True}
+                role = {"X-Demo-Role": "authority"}
+                created = client.post("/api/actions", json=action_data, headers=role)
+                created.raise_for_status()
+                result["action_create"] = created.json()
+                action_id = created.json()["action"]["id"]
+                for name, method, path, kwargs in (
+                    ("action_get", "get", f"/api/actions/{action_id}", {"headers": role}),
+                    ("action_list", "get", "/api/actions", {"headers": role}),
+                    ("action_patch", "patch", f"/api/actions/{action_id}", {"headers": role, "json": {"status": "in_progress"}}),
+                    ("action_public", "get", "/api/public/actions", {})):
+                    response = getattr(client, method)(path, **kwargs)
+                    response.raise_for_status()
+                    result[name] = response.json()
+                response = client.get("/api/actions")
+                if response.status_code != 403:
+                    raise RuntimeError("missing demo role did not return 403")
+                result["action_error"] = response.json()
                 with client.websocket_connect("/ws/risk") as websocket:
                     for _ in range(20):
                         message = websocket.receive_json()
@@ -91,6 +113,7 @@ def capture_contracts():
                 return result
     finally:
         api.STATE, api.WS_HEARTBEAT_SECONDS = previous_state, previous_heartbeat
+        temp_db.cleanup()
 
 
 def main():

@@ -1,0 +1,13 @@
+{
+  "actions": [
+    {
+      "id": "WM-0001",
+      "area_label": "Demo district",
+      "category": "signage",
+      "stage": "In progress",
+      "progress": 0,
+      "last_update": "2026-12-05",
+      "is_demo": true
+    }
+  ]
+}

@@ -24,6 +24,7 @@ from api.scenario import REPLAY_DATE_LOCAL, SCENARIO_WEATHER, Scenario
 from api.prompts import LABELS, PROMPTS
 from api.limits import LIMITS
 from api.report import render_markdown
+from api.actions import router as actions_router
 from common.features import FEATURES
 from api.ws_hub import SnapshotHub
 from common.config import PROCESSED, ROOT, load_region
@@ -124,6 +125,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="WAYMARK Houston API", version="7a", lifespan=lifespan)
+app.include_router(actions_router)
 
 
 def _need_model() -> None:
