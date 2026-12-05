@@ -21,10 +21,16 @@ from api.weather import ATTRIBUTION as WEATHER_ATTRIBUTION, CACHE_PATH, WeatherC
 from api.scoring_worker import ScoringWorker
 from common.config import PROCESSED, ROOT, load_region
 from common.scoring import load_artifacts, sha256
+from common.care import care_gap, priority
 
 log = logging.getLogger("waymark.api")
 MODEL_DIR = ROOT / "models" / "houston"
 CELLS_PATH = PROCESSED / "cells_train.parquet"
+HOSPITALS_PATH = PROCESSED / "hospitals_houston.parquet"
+CARE_PATH = PROCESSED / "care_cells.parquet"
+CARE_PARAMS_PATH = PROCESSED / "care_params.json"
+EXCLUSIONS_PATH = ROOT / "config" / "hospital_exclusions.json"
+CARE_NOTE = "Planning view - not dispatch. Straight-line distances."
 OSM_ATTRIBUTION = "Road and hospital data \u00a9 OpenStreetMap contributors (ODbL 1.0)"
 ATTRIBUTIONS = [WEATHER_ATTRIBUTION, OSM_ATTRIBUTION]
 CELL_COLS = ["cell", "road_km", "major_road_km", "junction_count", "lat", "lon"]
@@ -40,6 +46,8 @@ class State:
         self.weather = WeatherClient(cache_path=CACHE_PATH, source=os.environ.get("WAYMARK_WEATHER_SOURCE", "live"))
         self.worker = None
         self.budget = None
+        self.hospitals = self.care_cells = self.care_params = None
+        self.care_error = None
 
 
 STATE = State()
@@ -59,9 +67,34 @@ def _load_model() -> None:
         log.error(STATE.artifact_error)
 
 
+def _load_care() -> None:
+    STATE.hospitals = STATE.care_cells = STATE.care_params = None
+    try:
+        params = json.loads(CARE_PARAMS_PATH.read_text())
+        if sha256(HOSPITALS_PATH) != params["hospitals_sha256"]:
+            raise RuntimeError("hospital source hash mismatch")
+        exclusions = json.loads(EXCLUSIONS_PATH.read_text())
+        if exclusions != params["exclusions"]:
+            raise RuntimeError("hospital exclusions differ from fixed care parameters")
+        hospitals = pd.read_parquet(HOSPITALS_PATH)
+        hospitals = hospitals[~hospitals.osm_id.isin([x["osm_id"] for x in exclusions])].copy()
+        cells = pd.read_parquet(CARE_PATH)
+        if len(hospitals) != params["n_hospitals_used"] or not cells.cell.is_unique:
+            raise RuntimeError("care data do not match fixed parameters")
+        if set(cells.cell) != set(_read_cells().cell):
+            raise RuntimeError("care cells differ from scoring cells")
+        STATE.hospitals, STATE.care_cells, STATE.care_params = hospitals, cells, params
+        STATE.care_error = None
+        log.warning("care hospitals used: %d", len(hospitals))
+    except FileNotFoundError as e:
+        STATE.care_error = f"care data missing: {e}"
+        log.error(STATE.care_error)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     _load_model()
+    _load_care()
     tasks = []
     if os.environ.get("WAYMARK_NO_WEATHER_REFRESH") != "1":
         tasks.append(asyncio.create_task(STATE.weather.run_forever()))
@@ -183,6 +216,46 @@ def scores():
         "scores": [{"cell": c, "risk_index": float(r), "flagged": bool(r >= STATE.threshold)}
                    for c, r in zip(df["cell"], risk)],
     }
+
+
+def _need_care():
+    if STATE.hospitals is None or STATE.care_cells is None or STATE.care_params is None:
+        raise HTTPException(503, detail=STATE.care_error or "care data unavailable")
+    if not all(p.is_file() for p in (HOSPITALS_PATH, CARE_PATH, CARE_PARAMS_PATH, EXCLUSIONS_PATH)):
+        raise HTTPException(503, detail="care data missing")
+
+
+@app.get("/api/hospitals")
+def hospitals():
+    _need_care()
+    items = [{"id": str(row.osm_id), "name": str(row.name), "lat": float(row.lat), "lon": float(row.lon),
+              "emergency": str(row.emergency), "emergency_capability": "unverified"}
+             for row in STATE.hospitals.itertuples(index=False)]
+    return {"hospitals": items, "count": len(items), "osm_snapshot_utc": STATE.care_params["osm_snapshot_utc"],
+            "note": CARE_NOTE, "attributions": [OSM_ATTRIBUTION]}
+
+
+@app.get("/api/care-gaps")
+def care_gaps():
+    _need_care()
+    score_data = scores()
+    by_cell = STATE.care_cells.set_index("cell")
+    result = []
+    for entry in score_data["scores"]:
+        distance = by_cell.loc[entry["cell"]]
+        flag = entry["flagged"]
+        gap = None if flag is None else care_gap(entry["risk_index"], score_data["threshold"],
+                                                  float(distance.hospital_km), STATE.care_params["d75_km"])
+        result.append({"cell": entry["cell"], "risk_index": entry["risk_index"], "flagged": flag,
+                       "hospital_km": float(distance.hospital_km), "hospital_id": str(distance.hospital_id),
+                       "care_gap": gap, "priority": priority(entry["risk_index"], float(distance.hospital_km))})
+    w = score_data.get("weather", STATE.weather.status())
+    stale = w["stale"]
+    return {"mode": score_data["mode"], "hour_utc": score_data["hour_utc"],
+            "d75_km": STATE.care_params["d75_km"], "threshold": score_data["threshold"],
+            "care_gap_count": None if stale else sum(x["care_gap"] is True for x in result),
+            "weather": w, "weather_stale": stale, "note": CARE_NOTE,
+            "attributions": ATTRIBUTIONS, "cells": result}
 
 
 if __name__ == "__main__":

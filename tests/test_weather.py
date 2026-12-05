@@ -147,6 +147,26 @@ class T(unittest.TestCase):
         self.assertFalse(c.status()["is_live"])
         self.assertEqual(c.request_count, 0)
 
+    def test_replay_refresh_stays_fresh_after_simulated_30_minutes(self):
+        import asyncio
+        from unittest.mock import patch
+        clock = Clock()
+        c = W.WeatherClient(clock=clock, source=f"replay_shifted:{ROOT / 'summaries/open_meteo_raw_response.json'}")
+        start = clock.t
+        calls = []
+        async def advance(seconds):
+            clock.t += seconds
+            calls.append(seconds)
+            if len(calls) == 4:
+                raise asyncio.CancelledError()
+        with patch.object(W.asyncio, "sleep", advance):
+            with self.assertRaises(asyncio.CancelledError):
+                asyncio.run(c.run_forever())
+        assert clock.t - start > 1800
+        assert not c.is_stale() and c.age_s() <= 600
+        assert c.status()["source"] == "replay_shifted" and c.status()["is_live"] is False
+        assert c.request_count == 0
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
