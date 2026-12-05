@@ -19,10 +19,12 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, Requ
 from fastapi.responses import JSONResponse, Response
 
 from api.weather import ATTRIBUTION as WEATHER_ATTRIBUTION, CACHE_PATH, WeatherClient
-from api.scoring_worker import ScoringWorker
+from api.scoring_worker import ScoringWorker, build_features
+from api.prompts import LABELS, PROMPTS
+from common.features import FEATURES
 from api.ws_hub import SnapshotHub
 from common.config import PROCESSED, ROOT, load_region
-from common.scoring import load_artifacts, sha256
+from common.scoring import load_artifacts, sha256, risk_percentile
 from common.care import care_gap, priority
 
 log = logging.getLogger("waymark.api")
@@ -51,6 +53,7 @@ class State:
         self.hospitals = self.care_cells = self.care_params = None
         self.care_error = None
         self.hub = SnapshotHub()
+        self.explain_cache = {}
 
 
 STATE = State()
@@ -266,6 +269,68 @@ def scores_endpoint(request: Request):
 @app.get('/api/care-gaps')
 def care_gaps_endpoint(request: Request):
     return _conditional(care_gaps(), request)
+
+
+@app.get('/api/explain/{cell}')
+def explain(cell: str, request: Request):
+    if 'at' in request.query_params:
+        raise HTTPException(422, detail='scenario_not_available')
+    if cell not in set(_read_cells()['cell']):
+        raise HTTPException(404, detail='cell_not_found')
+    data = scores()
+    if data['mode'] != 'live':
+        raise HTTPException(503, detail='live snapshot unavailable')
+    snapshot = STATE.worker.snapshot
+    if snapshot is None or snapshot['snapshot_id'] != data['snapshot_id']:
+        raise HTTPException(503, detail='snapshot changed; retry')
+    entry = next(row for row in data['scores'] if row['cell'] == cell)
+    hour = pd.Timestamp(data['hour_utc'])
+    weather = STATE.weather.frame
+    selected = weather[weather.hour_utc == hour].copy()
+    if len(selected) != 1:
+        raise HTTPException(503, detail='snapshot weather unavailable')
+    keys = pd.DataFrame({'cell': [cell], 'hour_utc': [hour]})
+    frame = build_features(STATE.worker.cells, selected, keys)[FEATURES]
+    values = tuple(float(frame.iloc[0][feature]) for feature in FEATURES)
+    model_hash = STATE.manifest['sha256']['model.txt']
+    key = (cell, model_hash, data['hour_utc'], values)
+    cached = STATE.explain_cache.get(key)
+    if cached is None:
+        model = STATE.booster
+        objective = model.dump_model()['objective']
+        if objective != 'binary sigmoid:1':
+            raise HTTPException(503, detail='unsupported model objective')
+        parts = model.predict(frame, pred_contrib=True, num_threads=1)[0]
+        baseline = float(parts[-1])
+        margin = float(parts.sum())
+        # Use the worker's prediction path to preserve exact reference tie handling.
+        normal_output = model.predict(frame, num_threads=1)
+        index = float(risk_percentile(STATE.ref, normal_output)[0])
+        contributions = [
+            {'feature': name, 'label': LABELS[name], 'value': value,
+             'contribution': float(part), 'direction': 'raises' if part > 0 else 'lowers'}
+            for name, value, part in zip(FEATURES, values, parts[:-1])
+        ]
+        contributions.sort(key=lambda row: abs(row['contribution']), reverse=True)
+        cached = {'baseline': baseline, 'raw_score': margin, 'risk_index': index,
+                  'contributions': contributions,
+                  'top_positive': sorted((r for r in contributions if r['contribution'] > 0),
+                                         key=lambda r: -r['contribution'])[:3],
+                  'top_negative': sorted((r for r in contributions if r['contribution'] < 0),
+                                         key=lambda r: r['contribution'])[:3],
+                  'prompts': [{'feature': r['feature'], 'text': PROMPTS[r['feature']]}
+                              for r in contributions[:3] if r['contribution'] > 0]}
+        if len(STATE.explain_cache) >= 5000:
+            STATE.explain_cache.clear()
+        STATE.explain_cache[key] = cached
+    if cached['risk_index'] != entry['risk_index'] or STATE.worker.snapshot is not snapshot:
+        raise HTTPException(503, detail='snapshot features changed; retry')
+    return {'cell': cell, 'mode': 'live', 'model_version': model_hash[:8],
+            'weather': data['weather'], 'risk_index': entry['risk_index'], 'flagged': entry['flagged'],
+            'baseline': cached['baseline'], 'raw_score': cached['raw_score'],
+            'unit': 'model units (log-odds)', 'contributions': cached['contributions'],
+            'top_positive': cached['top_positive'], 'top_negative': cached['top_negative'],
+            'prompts': cached['prompts'], 'caveat': 'Contributions describe the model, not proven causes.'}
 
 
 @app.get('/api/changes')
