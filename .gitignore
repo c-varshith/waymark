@@ -4,3 +4,6 @@ data/
 storage/
 *.db
 .env
+__pycache__/
+*.pyc
+models/houston/.test_evaluation_started
