@@ -1,0 +1,58 @@
+{
+  "source": "data/processed/training_table.parquet",
+  "filter": "split == train",
+  "features_in_order": [
+    {
+      "name": "road_km",
+      "dtype": "float64"
+    },
+    {
+      "name": "major_road_km",
+      "dtype": "float64"
+    },
+    {
+      "name": "junction_count",
+      "dtype": "int64"
+    },
+    {
+      "name": "hour_sin",
+      "dtype": "float64"
+    },
+    {
+      "name": "hour_cos",
+      "dtype": "float64"
+    },
+    {
+      "name": "dow",
+      "dtype": "int32"
+    },
+    {
+      "name": "weekend",
+      "dtype": "int64"
+    },
+    {
+      "name": "sun_elev",
+      "dtype": "float64"
+    },
+    {
+      "name": "temp",
+      "dtype": "float64"
+    },
+    {
+      "name": "humidity",
+      "dtype": "int64"
+    },
+    {
+      "name": "precip",
+      "dtype": "float64"
+    },
+    {
+      "name": "cloud",
+      "dtype": "int64"
+    },
+    {
+      "name": "wind",
+      "dtype": "float64"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "url": "https://api.open-meteo.com/v1/forecast",
+  "parameters": {
+    "latitude": 29.7604,
+    "longitude": -95.3698,
+    "hourly": "temperature_2m,relative_humidity_2m,precipitation,cloud_cover,wind_speed_10m",
+    "past_days": 1,
+    "forecast_days": 2,
+    "timezone": "UTC",
+    "temperature_unit": "celsius",
+    "wind_speed_unit": "kmh",
+    "precipitation_unit": "mm"
+  },
+  "hourly_units_from_response": {
+    "time": "iso8601",
+    "temperature_2m": "\u00b0C",
+    "relative_humidity_2m": "%",
+    "precipitation": "mm",
+    "cloud_cover": "%",
+    "wind_speed_10m": "km/h"
+  }
+}

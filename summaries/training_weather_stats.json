@@ -1,0 +1,45 @@
+{
+  "source": "data/processed/training_table.parquet",
+  "filter": "split == train",
+  "rows": 143416,
+  "std": "sample standard deviation (pandas ddof=1)",
+  "units": {
+    "temp": "degC",
+    "humidity": "%",
+    "precip": "mm",
+    "cloud": "%",
+    "wind": "km/h"
+  },
+  "statistics": {
+    "temp": {
+      "min": -7.3,
+      "max": 37.7,
+      "mean": 21.69978524014057,
+      "std": 7.444633308430578
+    },
+    "humidity": {
+      "min": 17.0,
+      "max": 100.0,
+      "mean": 75.78587465833658,
+      "std": 17.623478424287104
+    },
+    "precip": {
+      "min": 0.0,
+      "max": 24.8,
+      "mean": 0.1761372510737993,
+      "std": 0.8030137273822883
+    },
+    "cloud": {
+      "min": 0.0,
+      "max": 100.0,
+      "mean": 60.42388575891114,
+      "std": 38.666865672980435
+    },
+    "wind": {
+      "min": 0.0,
+      "max": 43.4,
+      "mean": 11.636884308584815,
+      "std": 5.645216870644456
+    }
+  }
+}

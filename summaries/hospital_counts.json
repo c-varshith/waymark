@@ -1,0 +1,24 @@
+{
+  "source": "data/processed/hospitals_houston.parquet",
+  "rows": 29,
+  "columns": [
+    "osm_id",
+    "geom_type",
+    "name",
+    "emergency",
+    "lat",
+    "lon",
+    "osm_snapshot_utc"
+  ],
+  "geom_type": {
+    "LineString": 21,
+    "Point": 6,
+    "MultiPolygon": 1,
+    "manual_point": 1
+  },
+  "emergency": {
+    "yes": 14,
+    "no": 9,
+    "unknown": 6
+  }
+}

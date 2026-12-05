@@ -6,4 +6,5 @@ storage/
 .env
 __pycache__/
 *.pyc
+*.zip
 models/houston/.test_evaluation_started

@@ -1,0 +1,16 @@
+source: data/processed/cells_train.parquet
+rows: 846
+
+dtypes:
+cell                  str
+road_km           float64
+major_road_km     float64
+junction_count      int64
+lat               float64
+lon               float64
+
+head(3):
+           cell  road_km  major_road_km  junction_count       lat        lon
+89446c06923ffff 0.711428       0.000000               3 29.771732 -95.318305
+89446c06927ffff 2.886338       1.846074              12 29.773873 -95.321263
+89446c06933ffff 0.436374       0.000000               1 29.768429 -95.318881
