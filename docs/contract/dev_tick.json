@@ -1,0 +1,9 @@
+{
+  "mode": "live",
+  "snapshot_id": 2,
+  "hours": 1,
+  "weather": {
+    "source": "replay_shifted",
+    "is_live": false
+  }
+}

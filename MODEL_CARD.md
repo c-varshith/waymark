@@ -12,7 +12,7 @@
 
 ### Purpose and scope
 
-This Houston-only model ranks H3 resolution-9 road cell-hours by a **relative index**, from 0 to 100. It concerns recorded MapQuest and Bing incidents, not police crash data; a negative means no recorded incident. It is not a crash probability and has no calibration claim. It is intended for exploratory comparison and prioritization, not crash detection, dispatch, hospital notification, triage, or claims of reduced casualties. It has not been validated outside Houston.
+This Houston-only model ranks H3 resolution-9 road cell-hours by a **relative index**, from 0 to 100. It concerns recorded MapQuest and Bing incidents, not police crash data; a negative means no recorded incident. It is not a crash probability and has no calibration claim. It is intended for exploratory comparison and prioritization. It is not crash detection, not dispatch, and not triage; no hospital notifications or reduced-casualty claims are made. It has not been validated outside Houston.
 
 ### Inputs and design
 

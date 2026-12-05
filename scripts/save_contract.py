@@ -11,6 +11,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 import api.main as api
+import api.hosting as hosting
 from common.config import ROOT
 
 CONTRACT_DIR = ROOT / "docs" / "contract"
@@ -49,6 +50,27 @@ def capture_contracts():
                         payload["row_count"] = len(payload[key])
                         payload[key] = payload[key][:5]
                     result[name] = payload
+                openapi = client.get("/openapi.json")
+                openapi.raise_for_status()
+                result["openapi"] = openapi.json()
+                for name, path in (("swagger_html", "/docs"), ("redoc_html", "/redoc"),
+                                   ("oauth_redirect_html", "/docs/oauth2-redirect")):
+                    response = client.get(path)
+                    response.raise_for_status()
+                    result[name] = "\n".join(line.rstrip() for line in response.text.splitlines()).rstrip() + "\n"
+                with patch.object(hosting, "STATIC_DIR", Path(temp_db.name) / "missing-dist"):
+                    response = client.get("/")
+                    if response.status_code != 503:
+                        raise RuntimeError("missing frontend did not return 503")
+                    result["frontend_missing"] = response.json()
+                heads = {}
+                for path in ("/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc"):
+                    response = client.head(path)
+                    heads[path] = {"status": response.status_code, "content_type": response.headers.get("content-type")}
+                with patch.object(hosting, "STATIC_DIR", Path(temp_db.name) / "missing-dist"):
+                    response = client.head("/")
+                    heads["/"] = {"status": response.status_code, "content_type": response.headers.get("content-type")}
+                result["framework_head"] = heads
                 cell = result["scores"]["scores"][0]["cell"]
                 response = client.get(f"/api/explain/{cell}")
                 response.raise_for_status()
@@ -97,6 +119,9 @@ def capture_contracts():
                 if response.status_code != 403:
                     raise RuntimeError("missing demo role did not return 403")
                 result["action_error"] = response.json()
+                changes = client.get("/api/changes")
+                changes.raise_for_status()
+                result["changes"] = changes.json()
                 with client.websocket_connect("/ws/risk") as websocket:
                     for _ in range(20):
                         message = websocket.receive_json()
@@ -106,6 +131,10 @@ def capture_contracts():
                             break
                 if "ws_snapshot" not in result or "ws_heartbeat" not in result:
                     raise RuntimeError("WebSocket snapshot or heartbeat unavailable")
+                os.environ["WAYMARK_DEV"] = "1"
+                tick = client.post("/api/dev/tick", params={"hours": 1})
+                tick.raise_for_status()
+                result["dev_tick"] = tick.json()
                 os.environ["WAYMARK_MODE"] = "fixture"
                 with client.websocket_connect("/ws/risk") as websocket:
                     result["ws_status"] = websocket.receive_json()
@@ -121,9 +150,9 @@ def main():
     contracts = capture_contracts()
     CONTRACT_DIR.mkdir(parents=True, exist_ok=True)
     for name, payload in contracts.items():
-        suffix = ".md" if name.endswith("_md") else ".json"
-        stem = name.removesuffix("_md")
-        (CONTRACT_DIR / f"{stem}{suffix}").write_text(payload if suffix == ".md" else json.dumps(payload, indent=2) + "\n")
+        suffix = ".md" if name.endswith("_md") else ".html" if name.endswith("_html") else ".json"
+        stem = name.removesuffix("_md").removesuffix("_html")
+        (CONTRACT_DIR / f"{stem}{suffix}").write_text(payload if suffix != ".json" else json.dumps(payload, indent=2) + "\n")
         print(f"wrote {CONTRACT_DIR / (stem + suffix)}")
     print(f"contracts: {len(contracts)}; scoring uses saved replay weather, labelled in each response")
 

@@ -1,0 +1,22 @@
+{
+  "/openapi.json": {
+    "status": 200,
+    "content_type": "application/json"
+  },
+  "/docs": {
+    "status": 200,
+    "content_type": "text/html; charset=utf-8"
+  },
+  "/docs/oauth2-redirect": {
+    "status": 200,
+    "content_type": "text/html; charset=utf-8"
+  },
+  "/redoc": {
+    "status": 200,
+    "content_type": "text/html; charset=utf-8"
+  },
+  "/": {
+    "status": 503,
+    "content_type": "application/json"
+  }
+}
