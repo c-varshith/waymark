@@ -1,0 +1,234 @@
+{
+  "hospitals": [
+    {
+      "id": "n1975596439",
+      "name": "Texas Heart Institute - Denton A. Cooley Building",
+      "lat": 29.7079305,
+      "lon": -95.399419,
+      "emergency": "no",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "n10916990784",
+      "name": "River Oaks Hospitals And Clinics",
+      "lat": 29.731067,
+      "lon": -95.4450385,
+      "emergency": "unknown",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "n10917045362",
+      "name": "First Surgical Hospital",
+      "lat": 29.7099774,
+      "lon": -95.4626713,
+      "emergency": "unknown",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "n13290749148",
+      "name": "unnamed",
+      "lat": 29.8140551,
+      "lon": -95.3982031,
+      "emergency": "unknown",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "n13986638445",
+      "name": "Independence Heights Hospital",
+      "lat": 29.8479999,
+      "lon": -95.4084103,
+      "emergency": "yes",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w43035587",
+      "name": "Ben Taub General Hospital",
+      "lat": 29.7109647,
+      "lon": -95.393867,
+      "emergency": "yes",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w51812681",
+      "name": "Children's Memorial Hermann Hospital",
+      "lat": 29.713996,
+      "lon": -95.3954697,
+      "emergency": "yes",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w51815686",
+      "name": "University of Texas MD Anderson Cancer Center",
+      "lat": 29.7076967,
+      "lon": -95.3972686,
+      "emergency": "no",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w129131939",
+      "name": "The Woman's Hospital of Texas",
+      "lat": 29.6924857,
+      "lon": -95.4016739,
+      "emergency": "yes",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w207815845",
+      "name": "Kindred Hospital Houston Medical Center",
+      "lat": 29.7127477,
+      "lon": -95.3988732,
+      "emergency": "no",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w267238505",
+      "name": "Memorial Hermann Greater Heights Hospital",
+      "lat": 29.8110035,
+      "lon": -95.4318407,
+      "emergency": "yes",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w375963174",
+      "name": "Saint Joseph Medical Center",
+      "lat": 29.7482649,
+      "lon": -95.3653144,
+      "emergency": "yes",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w426628324",
+      "name": "Shriners Hospitals for Children \u2014 Houston",
+      "lat": 29.7042122,
+      "lon": -95.4059669,
+      "emergency": "no",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w520346693",
+      "name": "UTHealth Harris County Psychiatric Center",
+      "lat": 29.7114966,
+      "lon": -95.3745749,
+      "emergency": "no",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w567613307",
+      "name": "HCA Medical Center",
+      "lat": 29.7234163,
+      "lon": -95.3875022,
+      "emergency": "yes",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w567813747",
+      "name": "CommonSpirit - Baylor St. Luke\u2019s Medical Center - McNair Campus - Houston",
+      "lat": 29.6987599,
+      "lon": -95.3932111,
+      "emergency": "no",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w567813753",
+      "name": "Michael E. DeBakey VA Medical Center",
+      "lat": 29.7031659,
+      "lon": -95.3910579,
+      "emergency": "yes",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w567855233",
+      "name": "Sun Behavioral Houston",
+      "lat": 29.6935098,
+      "lon": -95.3986725,
+      "emergency": "no",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w567866262",
+      "name": "Texas Orthopedic Hospital",
+      "lat": 29.7000201,
+      "lon": -95.4086259,
+      "emergency": "yes",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w568016147",
+      "name": "Kindred Hospital The Heights",
+      "lat": 29.8092113,
+      "lon": -95.4305107,
+      "emergency": "no",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w568022244",
+      "name": "Saint Joseph's Medical Center",
+      "lat": 29.8033431,
+      "lon": -95.4046644,
+      "emergency": "yes",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w568037942",
+      "name": "Lyndon B. Johnson General Hospital",
+      "lat": 29.8110291,
+      "lon": -95.3129811,
+      "emergency": "yes",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w597306771",
+      "name": "Houston Methodist Hospital",
+      "lat": 29.711971,
+      "lon": -95.3989327,
+      "emergency": "yes",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w693330110",
+      "name": "Behavioral Hospital of Bellaire",
+      "lat": 29.7075082,
+      "lon": -95.4741415,
+      "emergency": "no",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w693331308",
+      "name": "West Oaks Hospital",
+      "lat": 29.7101528,
+      "lon": -95.497925,
+      "emergency": "unknown",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "w1100740604",
+      "name": "Menninger Clinic",
+      "lat": 29.6487706,
+      "lon": -95.4592386,
+      "emergency": "unknown",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "r20380489",
+      "name": "Memorial Hermann-Texas Medical Center",
+      "lat": 29.7133883,
+      "lon": -95.39604510481843,
+      "emergency": "yes",
+      "emergency_capability": "unverified"
+    },
+    {
+      "id": "manual_texas_childrens_tmc",
+      "name": "Texas Children's Hospital - Texas Medical Center",
+      "lat": 29.708001,
+      "lon": -95.401458,
+      "emergency": "yes",
+      "emergency_capability": "unverified"
+    }
+  ],
+  "count": 28,
+  "osm_snapshot_utc": "2026-12-04T21:21:30Z",
+  "note": "Planning view - not dispatch. Straight-line distances.",
+  "attributions": [
+    "Road and hospital data \u00a9 OpenStreetMap contributors (ODbL 1.0)"
+  ]
+}

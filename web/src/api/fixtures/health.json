@@ -1,0 +1,33 @@
+{
+  "status": "ok",
+  "mode": "live",
+  "region": "houston",
+  "tz": "America/Chicago",
+  "model_loaded": true,
+  "artifact_error": null,
+  "cells_available": true,
+  "weather": {
+    "available": true,
+    "stale": false,
+    "age_seconds": 0,
+    "stale_after_seconds": 1800,
+    "refresh_seconds": 600,
+    "fetched_at_utc": "2026-12-05T19:16:17.130003451+00:00",
+    "last_error": null,
+    "source": "replay_shifted",
+    "is_live": false,
+    "loaded_from_cache": false,
+    "request_count": 0,
+    "rate_limit": null,
+    "next_attempt_utc": null,
+    "rate_limited_until_utc": null,
+    "last_429_reason": null,
+    "attribution": "Weather data by Open-Meteo.com (https://open-meteo.com/), licensed CC BY 4.0"
+  },
+  "last_scored_at_utc": "2026-12-05T19:16:17.212626+00:00",
+  "worker_last_error": null,
+  "attributions": [
+    "Weather data by Open-Meteo.com (https://open-meteo.com/), licensed CC BY 4.0",
+    "Road and hospital data \u00a9 OpenStreetMap contributors (ODbL 1.0)"
+  ]
+}

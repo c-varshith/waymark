@@ -1,0 +1,7 @@
+@import '@fontsource-variable/overpass';
+:root { font-family: 'Overpass Variable', sans-serif; color: #1e2327; background: #f4f5f3; font-size: 17px; font-synthesis: none; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+button { font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid #0b6b50; outline-offset: 3px; }
+@media (max-width: 639px) { :root { font-size: 16px; } }

@@ -1,0 +1,14 @@
+{
+  "snapshot_id": 1,
+  "hour_utc": "2026-12-05T19:00:00+00:00",
+  "computed_at": "2026-12-05T19:16:17.212626+00:00",
+  "state": "ok",
+  "weather": {
+    "source": "replay_shifted",
+    "is_live": false,
+    "stale": false,
+    "age_seconds": 0
+  },
+  "flagged_count": 2,
+  "care_gap_count": 0
+}
