@@ -1,3 +1,5 @@
+/* WAYMARK tokens: road materials. Asphalt for text and dark surfaces, concrete for the page,
+   guide-sign green for the header and links, lane yellow for the one thing to press. */
 :root {
   --asphalt: #1E2327;
   --ink: #333B42;
@@ -9,10 +11,33 @@
   --steel: #2F5583;
   --brick: #B3412F;
   --grey: #5A6470;
+
   --risk-1: #E3EBCB;
   --risk-2: #F4DB8A;
   --risk-3: #F1A54B;
   --risk-4: #D4532E;
   --risk-5: #7E1B38;
   --no-data: #C9CCC6;
+
+  --asphalt-2: #2B3238;
+  --sign-green-dark: #08543F;
+  --yellow-tint: #FFF4CC;
+  --green-tint: #E3F1EC;
+  --steel-tint: #E4ECF6;
+  --brick-tint: #F8E7E3;
+
+  --font: 'Overpass Variable', 'Overpass', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s10: 40px;
+  --r-control: 4px;
+  --r-panel: 6px;
+  --shadow-panel: 0 0 0 1px rgb(30 35 39 / .1), 0 1px 3px rgb(30 35 39 / .1);
+  --shadow-lift: 0 0 0 1px rgb(30 35 39 / .14), 0 10px 28px -8px rgb(30 35 39 / .35);
+  --focus: 3px solid var(--sign-green);
+  --header-h: 60px;
+  --status-h: 44px;
+  --rail-w: 92px;
+  --panel-w: 380px;
+  --tap: 44px;
 }

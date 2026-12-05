@@ -1,28 +1,48 @@
-import { useState } from 'react'
-import { Banner, Button, Chip, EmptyState, ErrorState, Modal, Panel, Range, Skeleton, Stat, Switch, Table, Tabs, Toast } from '../ui/components'
+import { useId, useState } from 'react'
+import { Banner, Button, Chip, Dialog, Drawer, EmptyState, ErrorState, Panel, Range, Skeleton, Stat, Switch, Table, Tabs, tabPanelProps, useToast } from '../ui/components'
+import { Wordmark } from '../ui/Logo'
+import { RISK_CLASSES } from '../map/risk'
+import type { ChipKind } from '../lib/status'
+import '../styles/guide.css'
+
+const TOKENS: [string, string][] = [['asphalt', '#1E2327'], ['ink', '#333B42'], ['concrete', '#F4F5F3'], ['paper', '#FFFFFF'], ['line', '#D5D8D2'], ['lane yellow', '#F5B700'], ['sign green', '#0B6B50'], ['steel', '#2F5583'], ['brick', '#B3412F'], ['grey', '#5A6470']]
+const CHIPS: [ChipKind, string][] = [['live', 'LIVE'], ['replay', 'REPLAY WEATHER'], ['scenario', 'SCENARIO 17:00'], ['fixture', 'FIXTURE'], ['stale', 'STALE'], ['pass', 'PASS'], ['flagged', 'FLAGGED'], ['gap', 'CARE GAP'], ['neutral', 'NO DATA']]
+const dark = (t: string) => ['asphalt', 'sign green', 'steel', 'brick', 'grey', 'ink'].includes(t)
 
 export default function Styleguide() {
-  const [tab, setTab] = useState(0)
-  const [on, setOn] = useState(false)
-  const [onExample, setOnExample] = useState(true)
-  const [value, setValue] = useState(45)
-  const [modal, setModal] = useState<'dialog' | 'drawer' | null>(null)
-  const [toast, setToast] = useState('')
-  return <main className="styleguide" id="main-content" tabIndex={-1}>
-    <header className="styleguide__header"><p className="eyebrow">WAYMARK · DESIGN SYSTEM</p><h1>Style guide</h1><p>Components and states for the Houston planning view.</p></header>
-    <div className="guide-grid">
-      <Panel title="Buttons"><div className="cluster"><Button variant="primary">Primary action</Button><Button>Secondary</Button><Button variant="quiet">Quiet</Button><Button variant="danger">Danger</Button><Button disabled>Disabled</Button><Button loading>Loading</Button></div></Panel>
-      <Panel title="Status chips"><div className="cluster"><Chip tone="live" icon="●">LIVE</Chip><Chip tone="replay" icon="◷">REPLAY WEATHER</Chip><Chip tone="scenario" icon="◷">SCENARIO</Chip><Chip icon="!">STALE</Chip><Chip tone="error" icon="!">ERROR</Chip></div></Panel>
-      <Panel title="Statistics"><div className="cluster"><Stat label="Relative index" value="76.4" detail="0 to 100"/><Stat label="Missing value" value={null} detail="Unavailable"/></div></Panel>
-      <Panel title="Banners"><div className="stack"><Banner>Information: new data is available.</Banner><Banner tone="warning">Stale: showing the last available data.</Banner><Banner tone="error">Error: data could not be loaded.</Banner></div></Panel>
-      <Panel title="Data states"><div className="stack"><div><h3>Loading</h3><Skeleton /></div><div><h3>Empty</h3><EmptyState>No records are available yet.</EmptyState></div><div><h3>Error</h3><ErrorState onRetry={() => setToast('Retry selected')}>Check the connection and try again.</ErrorState></div><div><h3>Stale</h3><Banner tone="warning">Showing the last available data. <Chip icon="!">STALE</Chip></Banner></div></div></Panel>
-      <Panel title="Tabs and controls"><Tabs tabs={['Overview', 'Details', 'History']} selected={tab} onSelect={setTab}/><div className="stack controls"><Switch label="Example switch" checked={on} onChange={setOn}/><Switch label="On switch" checked={onExample} onChange={setOnExample}/><Switch label="Disabled switch" checked={false} onChange={() => {}} disabled/><Range label="Example range" value={value} onChange={setValue}/><Range label="Disabled range" value={30} onChange={() => {}} disabled/></div></Panel>
-      <Panel title="Table"><Table headers={['Cell', 'Relative index', 'State']} rows={[[<code>89446c…</code>, '76.4', <Chip tone="live" icon="✓">AVAILABLE</Chip>], ['—', null, <Chip icon="!">STALE</Chip>]]}/></Panel>
-      <Panel title="Dialogs, drawer and toast"><div className="cluster"><Button onClick={() => setModal('dialog')}>Open dialog</Button><Button onClick={() => setModal('drawer')}>Open drawer</Button><Button onClick={() => setToast('Changes saved')}>Show toast</Button><Button variant="quiet" onClick={() => setToast('')}>Clear toast</Button></div><Toast message={toast}/></Panel>
-      <Panel title="Relative index ramp"><div className="ramp">{['0–20', '20–40', '40–60', '60–80', '80–100'].map((label, i) => <div className={`ramp__step ramp__step--${i + 1}`} key={label}><span>{label}</span></div>)}<div className="ramp__missing">No data</div></div><p>Flagged cells have an asphalt outline as well as a colour.</p></Panel>
-      <Panel title="Cell list"><div id="cell-list" tabIndex={-1}><EmptyState>No cells are selected in the style guide.</EmptyState></div></Panel>
-    </div>
-    <Modal open={modal === 'dialog'} onClose={() => setModal(null)} title="Example dialog"><p>Use Escape or Close to dismiss this dialog.</p><Button>Example control</Button>{' '}</Modal>
-    <Modal open={modal === 'drawer'} onClose={() => setModal(null)} title="Example drawer" drawer><p>Use Escape or Close to dismiss this drawer.</p><Button>Example control</Button>{' '}</Modal>
-  </main>
+  const toast = useToast()
+  const [tab, setTab] = useState('one'); const tabId = useId()
+  const [on, setOn] = useState(true); const [hour, setHour] = useState(17)
+  const [dialog, setDialog] = useState(false); const [drawer, setDrawer] = useState(false)
+  return <div className="guide">
+    <nav className="skip-links" aria-label="Skip links"><a href="#main-content">Skip to main content</a><a href="#cell-list">Skip to cell list</a></nav>
+    <header className="guide__head on-dark"><Wordmark /><div><h1>Style guide</h1><p>Every token, component and state. <a href="#/map">Back to the map</a></p></div></header>
+    <main id="main-content" tabIndex={-1} className="guide__main">
+      <Panel title="Colour tokens"><ul className="tokens" id="cell-list" tabIndex={-1}>{TOKENS.map(([n, h]) => <li key={n} style={{ background: h, color: dark(n) ? '#fff' : '#1E2327' }}><strong>{n}</strong><span>{h}</span></li>)}</ul></Panel>
+      <Panel title="Risk ramp (greyscale-safe) and flagged, no data">
+        <div className="ramp">{RISK_CLASSES.map(c => <div key={c.id} style={{ background: c.color, color: c.id >= 4 ? '#fff' : '#1E2327' }}><strong>{c.range}</strong><span>{c.name}</span></div>)}
+          <div className="ramp__flag"><strong>95 or more</strong><span>asphalt outline</span></div><div className="ramp__none"><strong>No data</strong><span>grey hatch</span></div></div>
+        <div className="ramp ramp--grey" aria-hidden="true">{RISK_CLASSES.map(c => <div key={c.id} style={{ background: c.color }} />)}</div>
+      </Panel>
+      <Panel title="Type: Overpass">
+        <h1>Heading one 800</h1><h2>Heading two 800</h2><h3>Heading three 700</h3><p>Body copy at 17 px on desktop, 16 px on phones. Numbers use tabular figures: 0123456789 · 96.4 · 4.4 km.</p><p className="mono">89446c06923ffff (monospace for cell ids)</p>
+      </Panel>
+      <Panel title="Button"><div className="guide__row">
+        <Button variant="primary">Primary</Button><Button>Secondary</Button><Button variant="quiet">Quiet</Button><Button variant="danger">Danger</Button>
+        <Button icon="copy">With icon</Button><Button loading>Loading</Button><Button disabled>Disabled</Button><Button small>Small</Button><Button icon="x" aria-label="Close" /></div></Panel>
+      <Panel title="Chip: always an icon and a word"><div className="guide__row">{CHIPS.map(([k, l]) => <Chip key={l} kind={k}>{l}</Chip>)}</div></Panel>
+      <Panel title="Stat"><div className="guide__grid"><Stat label="Flagged now" value="12" hint="+2 since last snapshot" tone="asphalt" /><Stat label="Care-gap cells" value="0" tone="green" hint="no gap this hour" /><Stat label="D75" value="3.563 km" tone="yellow" /><Stat label="Hospitals" value="28" tone="steel" /><Stat label="Missing value" value="—" tone="grey" hint="shown as a dash, never 0" /></div></Panel>
+      <Panel title="Banner"><div className="stack"><Banner title="Info">Checking for new snapshots every 15 seconds.</Banner><Banner tone="warning" title="Weather data is stale.">Flag counts are hidden until fresh weather arrives.</Banner><Banner tone="error" title="The data feed is offline." action={<Button small>Retry</Button>}>Check that the API is running.</Banner></div></Panel>
+      <Panel title="Skeleton, empty, error"><div className="guide__grid guide__grid--3"><Skeleton lines={4} /><EmptyState title="No changes yet" icon="list">Nothing has changed since you opened this page.</EmptyState><ErrorState message="The WAYMARK server cannot be reached." onRetry={() => toast('Retrying…')} /></div></Panel>
+      <Panel title="Tabs, switch, range">
+        <Tabs label="Example tabs" value={tab} onChange={setTab} tabs={[{ id: 'one', label: 'Contributors' }, { id: 'two', label: 'Care' }, { id: 'three', label: 'Report' }]} />
+        <div {...tabPanelProps(tabId, tab)}>Panel for “{tab}”. Arrow keys move between tabs.</div>
+        <div className="guide__row"><Switch checked={on} onChange={setOn} label={on ? 'Show all 13' : 'Top 9 only'} /><Switch checked={false} onChange={() => {}} label="Disabled" disabled /></div>
+        <div className="guide__narrow"><Range label="Replay hour" value={hour} min={0} max={23} onChange={setHour} valueText={`${hour}:00 Houston time`} /></div></Panel>
+      <Panel title="Table" flush><Table caption="Example ranked cells" rowKey={r => r.c} rows={[{ c: '89446c06…927', i: 96.4, k: 4.4 }, { c: '89446c06…933', i: 71.0, k: 2.1 }]} columns={[{ key: 'c', header: 'Cell', render: r => <span className="mono">{r.c}</span> }, { key: 'i', header: 'Index', numeric: true, render: r => r.i.toFixed(1) }, { key: 'k', header: 'Hospital', numeric: true, render: r => `${r.k.toFixed(1)} km` }]} /></Panel>
+      <Panel title="Dialog, drawer, toast"><div className="guide__row"><Button onClick={() => setDialog(true)}>Open dialog</Button><Button onClick={() => setDrawer(true)}>Open drawer</Button><Button onClick={() => toast('Cell id copied.')}>Info toast</Button><Button variant="danger" onClick={() => toast('Could not reach the server.', 'error')}>Error toast</Button></div></Panel>
+    </main>
+    <Dialog open={dialog} onClose={() => setDialog(false)} title="Create action" footer={<><Button variant="quiet" onClick={() => setDialog(false)}>Cancel</Button><Button variant="primary" onClick={() => setDialog(false)}>Create</Button></>}><p>Focus is trapped here. Escape closes it and returns focus to the button that opened it.</p></Dialog>
+    <Drawer open={drawer} onClose={() => setDrawer(false)} title="Action detail"><p>A side drawer with the same focus rules.</p></Drawer>
+  </div>
 }

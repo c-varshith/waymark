@@ -1,7 +1,7 @@
 @import '@fontsource-variable/overpass';
 @import './styles/tokens.css';
 :root { font-family: 'Overpass Variable', sans-serif; color: var(--asphalt); background: var(--concrete); font-size: 17px; font-synthesis: none; }
-* { box-sizing: border-box; } body { margin: 0; } button, input { font: inherit; } button { cursor: pointer; }
+* { box-sizing: border-box; } body { margin: 0; } button, input, select { font: inherit; } button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--sign-green); outline-offset: 3px; }
 .skip-links a { position: fixed; z-index: 100; top: 8px; left: 8px; transform: translateY(-200%); background: var(--asphalt); color: var(--paper); padding: 12px; }
 .skip-links a:focus { transform: none; outline-color: var(--lane-yellow); } .skip-links a:nth-child(2) { left: 200px; }

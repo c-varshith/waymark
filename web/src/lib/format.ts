@@ -41,5 +41,5 @@ export function relativeTime(value: string | null | undefined, now = Date.now())
   const s = Math.max(0, Math.round((now - d.getTime()) / 1000))
   return s < 10 ? 'just now' : s < 60 ? `${s} s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`
 }
-/** Short cell id for rows: "89446c06…fff" keeps the head readable. */
-export const shortCell = (id: string) => id.length > 12 ? `${id.slice(0, 8)}…${id.slice(-3)}` : id
+/** Compact but distinguishable cell id; keeping eleven leading characters separates adjacent Houston cells. */
+export const shortCell = (id: string) => id.length > 14 ? `${id.slice(0, 11)}…${id.slice(-3)}` : id
