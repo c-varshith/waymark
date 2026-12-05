@@ -119,6 +119,27 @@ def test_latest_wins_without_blocking():
     asyncio.run(run())
 
 
+def test_cancelled_accept_releases_registered_capacity(state):
+    class CancelledSocket:
+        headers = {}
+
+        async def accept(self):
+            raise asyncio.CancelledError()
+
+    async def run():
+        with pytest.raises(asyncio.CancelledError):
+            await api.risk_websocket(CancelledSocket())
+        assert len(state.hub.clients) == 0
+        slots = [state.hub.register() for _ in range(20)]
+        assert all(slot is not None for slot in slots)
+        assert state.hub.register() is None
+        for slot in slots:
+            state.hub.unregister(slot)
+        assert len(state.hub.clients) == 0
+
+    asyncio.run(run())
+
+
 def test_fixture_status_and_no_snapshot_meta_503(state, monkeypatch):
     monkeypatch.setenv("WAYMARK_MODE", "fixture")
     with TestClient(api.app) as client:

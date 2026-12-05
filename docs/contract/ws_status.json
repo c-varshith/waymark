@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "type": "status",
+  "state": "fixture",
+  "reason": "fixture mode",
+  "weather": {
+    "source": "replay_shifted",
+    "is_live": false,
+    "stale": false,
+    "age_seconds": 1
+  }
+}

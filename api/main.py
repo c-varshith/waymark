@@ -355,12 +355,11 @@ async def risk_websocket(websocket: WebSocket):
     if origin is not None and origin not in _ORIGINS:
         await websocket.close(code=1008)
         return
-    queue = STATE.hub.register()
+    hub = STATE.hub
+    queue = hub.register()
     if queue is None:
         await websocket.close(code=1013)
         return
-    await websocket.accept()
-
     async def sender():
         await websocket.send_json(_snapshot_message())
         while True:
@@ -375,16 +374,19 @@ async def risk_websocket(websocket: WebSocket):
                 message = _status_message()
             await websocket.send_json(message)
 
-    task = asyncio.create_task(sender())
+    task = None
     try:
+        await websocket.accept()
+        task = asyncio.create_task(sender())
         while True:
             await websocket.receive_text()
     except WebSocketDisconnect:
         pass
     finally:
-        task.cancel()
-        await asyncio.gather(task, return_exceptions=True)
-        STATE.hub.unregister(queue)
+        hub.unregister(queue)
+        if task is not None:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
 
 
 if __name__ == "__main__":

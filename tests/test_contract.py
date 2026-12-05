@@ -1,0 +1,34 @@
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from api.main import app
+from scripts.save_contract import CONTRACT_DIR, capture_contracts
+
+NAMES = ("health", "cells", "scores", "care_gaps", "hospitals", "snapshot_meta",
+         "ws_snapshot", "ws_status", "ws_heartbeat")
+
+
+def key_shape(value):
+    if isinstance(value, dict):
+        return {k: key_shape(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [key_shape(value[0])] if value else []
+    return None
+
+
+@pytest.fixture(scope="module")
+def actual():
+    return capture_contracts()
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_saved_contract_key_sets(actual, name):
+    saved = json.loads((CONTRACT_DIR / f"{name}.json").read_text())
+    assert key_shape(actual[name]) == key_shape(saved)
+
+
+def test_http_error_shape():
+    response = TestClient(app).get("/api/no-such-endpoint")
+    assert response.status_code == 404 and set(response.json()) == {"detail"}

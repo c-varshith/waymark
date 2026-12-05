@@ -1,0 +1,57 @@
+{
+  "mode": "live",
+  "region": "houston",
+  "hour_utc": "2026-12-05T19:00:00+00:00",
+  "snapshot_id": 1,
+  "scored_at_utc": "2026-12-05T19:16:17.212626+00:00",
+  "threshold": 95.0,
+  "flagged_count": 2,
+  "weather": {
+    "stale": false,
+    "age_seconds": 0,
+    "fetched_at_utc": "2026-12-05T19:16:17.130003451+00:00",
+    "source": "replay_shifted",
+    "is_live": false,
+    "out_of_range": []
+  },
+  "model": {
+    "git_commit": "e608145279bbfe921b69b11654959103306e0a39",
+    "sha256": {
+      "model.txt": "00feed147d3a3e7636c6bb645ffcf44cf431ccb47f0e2c0b2861c02f8a3251b6",
+      "reference.npy": "2de1447e0573a3c142a88df6913ba6587f020b0e281c69af3fe3128f7a7ee2d6",
+      "feature_schema.json": "729b4cca34b61299e85d44fe0dad183780e6f04788ed461233d70e6e52558bfc"
+    }
+  },
+  "attributions": [
+    "Weather data by Open-Meteo.com (https://open-meteo.com/), licensed CC BY 4.0",
+    "Road and hospital data \u00a9 OpenStreetMap contributors (ODbL 1.0)"
+  ],
+  "scores": [
+    {
+      "cell": "89446c06923ffff",
+      "risk_index": 19.2565,
+      "flagged": false
+    },
+    {
+      "cell": "89446c06927ffff",
+      "risk_index": 70.9705,
+      "flagged": false
+    },
+    {
+      "cell": "89446c06933ffff",
+      "risk_index": 14.9805,
+      "flagged": false
+    },
+    {
+      "cell": "89446c06937ffff",
+      "risk_index": 30.0805,
+      "flagged": false
+    },
+    {
+      "cell": "89446c06987ffff",
+      "risk_index": 36.189,
+      "flagged": false
+    }
+  ],
+  "row_count": 846
+}
