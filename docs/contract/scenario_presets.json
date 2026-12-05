@@ -1,0 +1,66 @@
+{
+  "mode": "scenario",
+  "weather": {
+    "source": "scenario_replay",
+    "is_live": false,
+    "stale": false,
+    "age_seconds": null,
+    "fetched_at_utc": null
+  },
+  "presets": [
+    {
+      "id": "quietest",
+      "hour_utc": "2026-12-04T06:00:00+00:00",
+      "hour_local": 0,
+      "local_label": "2026-12-04 00:00 CST",
+      "flagged_count": 0,
+      "care_gap_count": 0,
+      "max_risk": 73.472
+    },
+    {
+      "id": "morning_rush",
+      "hour_utc": "2026-12-04T14:00:00+00:00",
+      "hour_local": 8,
+      "local_label": "2026-12-04 08:00 CST",
+      "flagged_count": 191,
+      "care_gap_count": 32,
+      "max_risk": 99.9675
+    },
+    {
+      "id": "midday",
+      "hour_utc": "2026-12-04T18:00:00+00:00",
+      "hour_local": 12,
+      "local_label": "2026-12-04 12:00 CST",
+      "flagged_count": 80,
+      "care_gap_count": 10,
+      "max_risk": 99.997
+    },
+    {
+      "id": "evening_rush",
+      "hour_utc": "2026-12-04T23:00:00+00:00",
+      "hour_local": 17,
+      "local_label": "2026-12-04 17:00 CST",
+      "flagged_count": 78,
+      "care_gap_count": 9,
+      "max_risk": 99.99
+    },
+    {
+      "id": "late_night",
+      "hour_utc": "2026-12-05T05:00:00+00:00",
+      "hour_local": 23,
+      "local_label": "2026-12-04 23:00 CST",
+      "flagged_count": 0,
+      "care_gap_count": 0,
+      "max_risk": 74.9665
+    },
+    {
+      "id": "peak_flagged",
+      "hour_utc": "2026-12-04T14:00:00+00:00",
+      "hour_local": 8,
+      "local_label": "2026-12-04 08:00 CST",
+      "flagged_count": 191,
+      "care_gap_count": 32,
+      "max_risk": 99.9675
+    }
+  ]
+}

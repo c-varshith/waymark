@@ -49,6 +49,23 @@ def capture_contracts():
                 response = client.get(f"/api/explain/{cell}")
                 response.raise_for_status()
                 result["explain"] = response.json()
+                for name, path in (("scenario_profile", "/api/scenario/profile"),
+                                   ("scenario_presets", "/api/scenario/presets")):
+                    response = client.get(path)
+                    response.raise_for_status()
+                    result[name] = response.json()
+                hour = result["scenario_profile"]["hours"][0]["hour_utc"]
+                for name, path in (("scenario_scores", "/api/scores"),
+                                   ("scenario_care_gaps", "/api/care-gaps"),
+                                   ("scenario_explain", f"/api/explain/{cell}")):
+                    response = client.get(path, params={"at": hour})
+                    response.raise_for_status()
+                    payload = response.json()
+                    if name in ("scenario_scores", "scenario_care_gaps"):
+                        key = "scores" if name == "scenario_scores" else "cells"
+                        payload["row_count"] = len(payload[key])
+                        payload[key] = payload[key][:5]
+                    result[name] = payload
                 with client.websocket_connect("/ws/risk") as websocket:
                     for _ in range(20):
                         message = websocket.receive_json()

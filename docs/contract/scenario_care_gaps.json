@@ -1,0 +1,81 @@
+{
+  "mode": "scenario",
+  "hour_utc": "2026-12-04T06:00:00+00:00",
+  "snapshot_id": null,
+  "d75_km": 3.5633346906253607,
+  "threshold": 95.0,
+  "care_gap_count": 0,
+  "weather": {
+    "source": "scenario_replay",
+    "is_live": false,
+    "stale": false,
+    "age_seconds": null,
+    "fetched_at_utc": null,
+    "out_of_range": []
+  },
+  "weather_stale": false,
+  "note": "Planning view - not dispatch. Straight-line distances.",
+  "attributions": [
+    "Weather data by Open-Meteo.com (https://open-meteo.com/), licensed CC BY 4.0",
+    "Road and hospital data \u00a9 OpenStreetMap contributors (ODbL 1.0)"
+  ],
+  "cells": [
+    {
+      "cell": "89446c06923ffff",
+      "risk_index": 1.8285,
+      "flagged": false,
+      "hospital_km": 4.39972984211909,
+      "hospital_id": "w568037942",
+      "hospital_name": "Lyndon B. Johnson General Hospital",
+      "hospital_emergency": "yes",
+      "care_gap": false,
+      "priority": 0.008044906016314756
+    },
+    {
+      "cell": "89446c06927ffff",
+      "risk_index": 50.856,
+      "flagged": false,
+      "hospital_km": 4.208201916410309,
+      "hospital_id": "w568037942",
+      "hospital_name": "Lyndon B. Johnson General Hospital",
+      "hospital_emergency": "yes",
+      "care_gap": false,
+      "priority": 0.21401231666096268
+    },
+    {
+      "cell": "89446c06933ffff",
+      "risk_index": 1.8285,
+      "flagged": false,
+      "hospital_km": 4.770988780414887,
+      "hospital_id": "w568037942",
+      "hospital_name": "Lyndon B. Johnson General Hospital",
+      "hospital_emergency": "yes",
+      "care_gap": false,
+      "priority": 0.008723752984988621
+    },
+    {
+      "cell": "89446c06937ffff",
+      "risk_index": 6.664,
+      "flagged": false,
+      "hospital_km": 4.579368068624775,
+      "hospital_id": "w568037942",
+      "hospital_name": "Lyndon B. Johnson General Hospital",
+      "hospital_emergency": "yes",
+      "care_gap": false,
+      "priority": 0.030516908809315495
+    },
+    {
+      "cell": "89446c06987ffff",
+      "risk_index": 7.9195,
+      "flagged": false,
+      "hospital_km": 4.463784820751653,
+      "hospital_id": "w375963174",
+      "hospital_name": "Saint Joseph Medical Center",
+      "hospital_emergency": "yes",
+      "care_gap": false,
+      "priority": 0.035350943887942715
+    }
+  ],
+  "scenario_hour_utc": "2026-12-04T06:00:00+00:00",
+  "row_count": 846
+}

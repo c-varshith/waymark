@@ -7,7 +7,8 @@ from api.main import app
 from scripts.save_contract import CONTRACT_DIR, capture_contracts
 
 NAMES = ("health", "cells", "scores", "care_gaps", "hospitals", "snapshot_meta",
-         "ws_snapshot", "ws_status", "ws_heartbeat")
+         "ws_snapshot", "ws_status", "ws_heartbeat", "scenario_profile", "scenario_presets",
+         "scenario_scores", "scenario_care_gaps")
 
 
 def key_shape(value):
@@ -44,3 +45,12 @@ def test_explain_contract_key_sets(actual):
     for name in ("contributions", "top_positive", "top_negative"):
         assert all(set(row) == contribution_keys for row in current[name])
     assert all(set(row) == {"feature", "text"} for row in current["prompts"])
+
+
+def test_scenario_explain_contract_key_sets(actual):
+    saved = json.loads((CONTRACT_DIR / "scenario_explain.json").read_text())
+    current = actual["scenario_explain"]
+    assert set(current) == set(saved)
+    assert set(current["weather"]) == set(saved["weather"])
+    assert len(current["contributions"]) == len(saved["contributions"]) == 13
+    assert all(set(row) == set(saved["contributions"][0]) for row in current["contributions"])

@@ -49,7 +49,7 @@ def test_cache_errors_stale_and_snapshot_changes(state, monkeypatch):
         path = '/api/explain/' + row['cell']
         assert client.get('/api/explain/unknown').json()['detail'] == 'cell_not_found'
         r = client.get(path + '?at=2026-01-01T00:00:00Z')
-        assert r.status_code == 422 and r.json()['detail'] == 'scenario_not_available'
+        assert r.status_code == 422 and r.json()['detail'] == 'hour_not_available'
         first = client.get(path)
         assert first.status_code == 200
         def fail(*args, **kwargs):

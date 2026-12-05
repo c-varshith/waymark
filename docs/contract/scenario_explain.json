@@ -1,0 +1,159 @@
+{
+  "cell": "89446c06923ffff",
+  "mode": "scenario",
+  "model_version": "00feed14",
+  "weather": {
+    "source": "scenario_replay",
+    "is_live": false,
+    "stale": false,
+    "age_seconds": null,
+    "fetched_at_utc": null,
+    "out_of_range": []
+  },
+  "risk_index": 1.8285,
+  "flagged": false,
+  "baseline": -2.435641803468782,
+  "raw_score": -3.819449231879373,
+  "unit": "model units (log-odds)",
+  "contributions": [
+    {
+      "feature": "hour_cos",
+      "label": "Hour (cosine)",
+      "value": 1.0,
+      "contribution": -0.5150605948015488,
+      "direction": "lowers"
+    },
+    {
+      "feature": "major_road_km",
+      "label": "Major road length",
+      "value": 0.0,
+      "contribution": -0.5130544121256507,
+      "direction": "lowers"
+    },
+    {
+      "feature": "road_km",
+      "label": "Road length",
+      "value": 0.7114284045892189,
+      "contribution": -0.2790611183907126,
+      "direction": "lowers"
+    },
+    {
+      "feature": "hour_sin",
+      "label": "Hour (sine)",
+      "value": 0.0,
+      "contribution": -0.09596934880113916,
+      "direction": "lowers"
+    },
+    {
+      "feature": "dow",
+      "label": "Day of week",
+      "value": 4.0,
+      "contribution": 0.06535206895415854,
+      "direction": "raises"
+    },
+    {
+      "feature": "junction_count",
+      "label": "Junctions",
+      "value": 3.0,
+      "contribution": -0.03521389927135953,
+      "direction": "lowers"
+    },
+    {
+      "feature": "sun_elev",
+      "label": "Sun elevation",
+      "value": -82.04193445930346,
+      "contribution": -0.013985925066685239,
+      "direction": "lowers"
+    },
+    {
+      "feature": "weekend",
+      "label": "Weekend",
+      "value": 0.0,
+      "contribution": 0.009742287462404815,
+      "direction": "raises"
+    },
+    {
+      "feature": "cloud",
+      "label": "Cloud cover",
+      "value": 100.0,
+      "contribution": -0.00436466629539114,
+      "direction": "lowers"
+    },
+    {
+      "feature": "humidity",
+      "label": "Humidity",
+      "value": 93.0,
+      "contribution": -0.0029173744057082087,
+      "direction": "lowers"
+    },
+    {
+      "feature": "precip",
+      "label": "Precipitation",
+      "value": 23.8,
+      "contribution": 0.0007270620082575229,
+      "direction": "raises"
+    },
+    {
+      "feature": "wind",
+      "label": "Wind speed",
+      "value": 7.6,
+      "contribution": -3.6178569621999666e-05,
+      "direction": "lowers"
+    },
+    {
+      "feature": "temp",
+      "label": "Temperature",
+      "value": 23.6,
+      "contribution": 3.4670892405230515e-05,
+      "direction": "raises"
+    }
+  ],
+  "top_positive": [
+    {
+      "feature": "dow",
+      "label": "Day of week",
+      "value": 4.0,
+      "contribution": 0.06535206895415854,
+      "direction": "raises"
+    },
+    {
+      "feature": "weekend",
+      "label": "Weekend",
+      "value": 0.0,
+      "contribution": 0.009742287462404815,
+      "direction": "raises"
+    },
+    {
+      "feature": "precip",
+      "label": "Precipitation",
+      "value": 23.8,
+      "contribution": 0.0007270620082575229,
+      "direction": "raises"
+    }
+  ],
+  "top_negative": [
+    {
+      "feature": "hour_cos",
+      "label": "Hour (cosine)",
+      "value": 1.0,
+      "contribution": -0.5150605948015488,
+      "direction": "lowers"
+    },
+    {
+      "feature": "major_road_km",
+      "label": "Major road length",
+      "value": 0.0,
+      "contribution": -0.5130544121256507,
+      "direction": "lowers"
+    },
+    {
+      "feature": "road_km",
+      "label": "Road length",
+      "value": 0.7114284045892189,
+      "contribution": -0.2790611183907126,
+      "direction": "lowers"
+    }
+  ],
+  "prompts": [],
+  "caveat": "Contributions describe the model, not proven causes."
+}

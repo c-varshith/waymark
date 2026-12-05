@@ -20,6 +20,7 @@ from fastapi.responses import JSONResponse, Response
 
 from api.weather import ATTRIBUTION as WEATHER_ATTRIBUTION, CACHE_PATH, WeatherClient
 from api.scoring_worker import ScoringWorker, build_features
+from api.scenario import REPLAY_DATE_LOCAL, SCENARIO_WEATHER, Scenario
 from api.prompts import LABELS, PROMPTS
 from common.features import FEATURES
 from api.ws_hub import SnapshotHub
@@ -54,6 +55,7 @@ class State:
         self.care_error = None
         self.hub = SnapshotHub()
         self.explain_cache = {}
+        self.scenario = None
 
 
 STATE = State()
@@ -261,40 +263,92 @@ def _conditional(payload, request):
     return JSONResponse(payload, headers={'ETag': etag})
 
 
+def _scenario():
+    _need_model()
+    if STATE.scenario is None:
+        STATE.scenario = Scenario(STATE.booster, STATE.ref, STATE.schema, STATE.manifest,
+                                  STATE.threshold, STATE.budget, _read_cells())
+    return STATE.scenario
+
+
+def _scenario_scores(at):
+    scenario = _scenario()
+    return scenario.scores(scenario.parse_hour(at), ATTRIBUTIONS)
+
+
+@app.get('/api/scenario/profile')
+def scenario_profile():
+    _need_care()
+    scenario = _scenario()
+    rows = []
+    for hour in sorted(scenario.hours):
+        data = scenario.scores(hour, ATTRIBUTIONS)
+        care = _care_from_scores(data)
+        local = hour.tz_convert(scenario.tz)
+        rows.append({'hour_utc': hour.isoformat(), 'hour_local': local.hour,
+                     'local_label': local.strftime('%Y-%m-%d %H:%M %Z'),
+                     'flagged_count': data['flagged_count'], 'care_gap_count': care['care_gap_count'],
+                     'max_risk': max(row['risk_index'] for row in data['scores'])})
+    return {'mode': 'scenario', 'replay_date_local': REPLAY_DATE_LOCAL,
+            'weather': dict(SCENARIO_WEATHER), 'hours': rows}
+
+
+@app.get('/api/scenario/presets')
+def scenario_presets():
+    profile = scenario_profile()
+    rows = profile['hours']
+    quiet = min(rows, key=lambda row: (row['flagged_count'], -row['care_gap_count'], row['hour_utc']))
+    peak = min(rows, key=lambda row: (-row['flagged_count'], -row['care_gap_count'], row['hour_utc']))
+    picks = [('quietest', quiet), ('morning_rush', next(r for r in rows if r['hour_local'] == 8)),
+             ('midday', next(r for r in rows if r['hour_local'] == 12)),
+             ('evening_rush', next(r for r in rows if r['hour_local'] == 17)),
+             ('late_night', next(r for r in rows if r['hour_local'] == 23)), ('peak_flagged', peak)]
+    return {'mode': 'scenario', 'weather': profile['weather'],
+            'presets': [{'id': name, **row} for name, row in picks]}
+
+
 @app.get('/api/scores')
 def scores_endpoint(request: Request):
-    return _conditional(scores(), request)
+    at = request.query_params.get('at')
+    return _conditional(_scenario_scores(at) if at is not None else scores(), request)
 
 
 @app.get('/api/care-gaps')
 def care_gaps_endpoint(request: Request):
-    return _conditional(care_gaps(), request)
+    at = request.query_params.get('at')
+    if at is None:
+        return _conditional(care_gaps(), request)
+    _need_care()
+    data = _scenario_scores(at)
+    return _conditional({**_care_from_scores(data), 'scenario_hour_utc': data['hour_utc']}, request)
 
 
 @app.get('/api/explain/{cell}')
 def explain(cell: str, request: Request):
-    if 'at' in request.query_params:
-        raise HTTPException(422, detail='scenario_not_available')
+    at = request.query_params.get('at')
     if cell not in set(_read_cells()['cell']):
         raise HTTPException(404, detail='cell_not_found')
-    data = scores()
-    if data['mode'] != 'live':
+    data = _scenario_scores(at) if at is not None else scores()
+    if data['mode'] not in ('live', 'scenario'):
         raise HTTPException(503, detail='live snapshot unavailable')
-    snapshot = STATE.worker.snapshot
-    if snapshot is None or snapshot['snapshot_id'] != data['snapshot_id']:
+    snapshot = STATE.worker.snapshot if data['mode'] == 'live' else None
+    if data['mode'] == 'live' and (snapshot is None or snapshot['snapshot_id'] != data['snapshot_id']):
         raise HTTPException(503, detail='snapshot changed; retry')
     entry = next(row for row in data['scores'] if row['cell'] == cell)
     hour = pd.Timestamp(data['hour_utc'])
-    weather = STATE.weather.frame
+    scenario = _scenario() if data['mode'] == 'scenario' else None
+    weather = scenario.frame if scenario else STATE.weather.frame
     selected = weather[weather.hour_utc == hour].copy()
     if len(selected) != 1:
         raise HTTPException(503, detail='snapshot weather unavailable')
     keys = pd.DataFrame({'cell': [cell], 'hour_utc': [hour]})
-    frame = build_features(STATE.worker.cells, selected, keys)[FEATURES]
+    cells = scenario.inputs.cells if scenario else STATE.worker.cells
+    frame = build_features(cells, selected, keys)[FEATURES]
     values = tuple(float(frame.iloc[0][feature]) for feature in FEATURES)
     model_hash = STATE.manifest['sha256']['model.txt']
     key = (cell, model_hash, data['hour_utc'], values)
-    cached = STATE.explain_cache.get(key)
+    explain_cache = scenario.explain_cache if scenario else STATE.explain_cache
+    cached = explain_cache.get(key)
     if cached is None:
         model = STATE.booster
         objective = model.dump_model()['objective']
@@ -320,12 +374,12 @@ def explain(cell: str, request: Request):
                                          key=lambda r: r['contribution'])[:3],
                   'prompts': [{'feature': r['feature'], 'text': PROMPTS[r['feature']]}
                               for r in contributions[:3] if r['contribution'] > 0]}
-        if len(STATE.explain_cache) >= 5000:
-            STATE.explain_cache.clear()
-        STATE.explain_cache[key] = cached
-    if cached['risk_index'] != entry['risk_index'] or STATE.worker.snapshot is not snapshot:
+        if len(explain_cache) >= 5000:
+            explain_cache.clear()
+        explain_cache[key] = cached
+    if cached['risk_index'] != entry['risk_index'] or (snapshot is not None and STATE.worker.snapshot is not snapshot):
         raise HTTPException(503, detail='snapshot features changed; retry')
-    return {'cell': cell, 'mode': 'live', 'model_version': model_hash[:8],
+    return {'cell': cell, 'mode': data['mode'], 'model_version': model_hash[:8],
             'weather': data['weather'], 'risk_index': entry['risk_index'], 'flagged': entry['flagged'],
             'baseline': cached['baseline'], 'raw_score': cached['raw_score'],
             'unit': 'model units (log-odds)', 'contributions': cached['contributions'],
