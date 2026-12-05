@@ -36,6 +36,8 @@ def test_twenty_live_explanations_match_model_and_worker(state):
             transformed = 1 / (1 + np.exp(-margin))
             normal = state.booster.predict(features, num_threads=1)
             assert abs(transformed - normal[0]) < 1e-15
+            from_explanation = 1 / (1 + np.exp(-body['raw_score']))
+            assert abs(from_explanation - normal[0]) < 1e-9
             assert risk_percentile(state.ref, normal)[0] == row['risk_index']
             assert 'probability' not in str(body).lower()
 
