@@ -8,6 +8,8 @@ import { VIEWS } from './lib/hash'
 import { Wordmark } from './ui/Logo'
 import { Icon } from './ui/icons'
 import type { IconName } from './ui/icons'
+import { setDemoRole } from './api/client'
+import type { DemoRole } from './api/client'
 import { Panel, ToastProvider } from './ui/components'
 import { StatusBar } from './panels/StatusBar'
 import { Banners } from './panels/Banners'
@@ -22,7 +24,7 @@ const NAV: Record<(typeof VIEWS)[number], { label: string; icon: IconName }> = {
   ledger: { label: 'Ledger', icon: 'ledger' }, about: { label: 'About', icon: 'book' },
 }
 
-function Shell() {
+function Shell({ role, onRoleChange }: { role: DemoRole; onRoleChange: (role: DemoRole) => void }) {
   const live = useLive()
   const { route, go } = useRoute()
   const [statics, retry] = useStatics()
@@ -33,6 +35,8 @@ function Shell() {
     addEventListener('keydown', esc); return () => removeEventListener('keydown', esc)
   }, [route, go])
   const view = (VIEWS as readonly string[]).includes(route.view) ? route.view : 'map'
+  const navViews = role === 'authority' ? VIEWS : VIEWS.filter(v => v !== 'actions')
+  const activeView = role === 'public' && view === 'actions' ? 'map' : view
   const rows = live.live?.rows ?? []
   const row = route.cell ? rows.find(r => r.cell === route.cell) ?? null : null
   const select = (cell: string | null) => go(view, cell)
@@ -43,22 +47,30 @@ function Shell() {
     <nav className="skip-links" aria-label="Skip links"><a href="#main-content" onClick={skip('main-content')}>Skip to main content</a><a href="#cell-list" onClick={skip('cell-list')}>Skip to cell list</a></nav>
     <header className="topbar on-dark">
       <div className="topbar__sign"><a className="topbar__brand" href="#/map" aria-label="WAYMARK home"><Wordmark /></a>
-        <p className="topbar__tag">Houston road-risk and care-access planning view</p></div>
+        <p className="topbar__tag">Houston road-risk and care-access planning view</p>
+        <div className="demo-role">
+          <div className="demo-role__switch" role="group" aria-label="Demo role">
+            <button type="button" aria-pressed={role === 'public'} onClick={() => onRoleChange('public')}>Public</button>
+            <button type="button" aria-pressed={role === 'authority'} onClick={() => onRoleChange('authority')}>Authority</button>
+          </div>
+          <span>This is a demo switch, not authentication.</span>
+        </div>
+      </div>
     </header>
     <StatusBar state={live} />
     <nav className="rail on-dark" aria-label="Primary">
-      {VIEWS.map(v => <a key={v} href={`#/${v}${route.cell ? `?cell=${encodeURIComponent(route.cell)}` : ''}`} className="rail__item" aria-current={view === v ? 'page' : undefined}><Icon name={NAV[v].icon} size={22} /><span>{NAV[v].label}</span></a>)}
+      {navViews.map(v => <a key={v} href={`#/${v}${route.cell ? `?cell=${encodeURIComponent(route.cell)}` : ''}`} className="rail__item" aria-current={activeView === v ? 'page' : undefined}><Icon name={NAV[v].icon} size={22} /><span>{NAV[v].label}</span></a>)}
     </nav>
     <main id="main-content" tabIndex={-1} className="main">
       <div className="banners"><Banners state={live} /></div>
-      <div className={`stage${view === 'map' ? '' : ' stage--hidden'}`}>
-        <MapStage visible={view === 'map'} live={live} statics={statics} retry={retry} selected={route.cell} flyRequest={fly} onSelect={select} />
-        {view === 'map' && <aside className="side" aria-label="Cell details">
+      <div className={`stage${activeView === 'map' ? '' : ' stage--hidden'}`}>
+        <MapStage visible={activeView === 'map'} live={live} statics={statics} retry={retry} selected={route.cell} flyRequest={fly} onSelect={select} />
+        {activeView === 'map' && <aside className="side" aria-label="Cell details">
           <Panel title="Selected cell"><CellSummary row={row} rows={rows} onClear={() => select(null)} /></Panel>
           <Panel title="Top cells now"><TopCells rows={rows} snapshotId={live.live?.scores.snapshot_id ?? null} selected={route.cell} onSelect={selectFromList} /></Panel>
         </aside>}
       </div>
-      {view !== 'map' && <Placeholder view={view} />}
+      {activeView !== 'map' && <Placeholder view={activeView} />}
       <footer className="foot">Relative index 0 to 100, not a probability. Planning view, not dispatch. Distances are straight-line. Houston only.</footer>
     </main>
   </div>
@@ -66,6 +78,8 @@ function Shell() {
 
 export default function App() {
   const [hash, setHash] = useState(location.hash)
+  const [role, setRole] = useState<DemoRole>('public')
+  const changeRole = (next: DemoRole) => { setRole(next); setDemoRole(next) }
   useEffect(() => { const f = () => setHash(location.hash); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
-  return <ToastProvider>{hash === '#/styleguide' ? <Styleguide /> : <Shell />}</ToastProvider>
+  return <ToastProvider>{hash === '#/styleguide' ? <Styleguide /> : <Shell role={role} onRoleChange={changeRole} />}</ToastProvider>
 }

@@ -3,11 +3,17 @@ export class ApiError extends Error {
   status: number
   constructor(status: number, code: string | null, message: string) { super(message); this.status = status; this.code = code }
 }
+export type DemoRole = 'public' | 'authority'
+let demoRole: DemoRole = 'public'
+export function setDemoRole(role: DemoRole) { demoRole = role }
+export function getDemoRole(): DemoRole { return demoRole }
 export type ApiResult = { status: 'ok'; data: unknown; etag: string | null } | { status: 'not-modified' }
 
 /** One request wrapper. Both backend error shapes (plain string detail, or {code, message}) become one ApiError. */
 export async function request(path: string, etag?: string | null, signal?: AbortSignal, init?: RequestInit): Promise<ApiResult> {
   const headers: Record<string, string> = { ...(init?.headers as Record<string, string> | undefined) }
+  if (demoRole === 'authority') headers['X-Demo-Role'] = 'authority'
+  else delete headers['X-Demo-Role']
   if (etag) headers['If-None-Match'] = etag
   const response = await fetch(path, { ...init, headers, signal })
   if (response.status === 304) return { status: 'not-modified' }

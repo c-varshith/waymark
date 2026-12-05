@@ -3,7 +3,7 @@ import scoresFixture from '../api/fixtures/scores.json'
 import careFixture from '../api/fixtures/care_gaps.json'
 import metaFixture from '../api/fixtures/snapshot_meta.json'
 import wsSnapshot from '../api/fixtures/ws_snapshot.json'
-import { request } from '../api/client'
+import { request, setDemoRole } from '../api/client'
 import { parseCareGaps, parseScores } from '../api/contracts'
 import { LiveStore, reconnectDelay } from './live'
 class Socket {
@@ -28,6 +28,7 @@ beforeEach(() => {
     if (path === '/api/snapshot/meta') return json(metaFixture)
     if (path === '/api/scores') return json(scoresFixture, 200, { ETag: '"1"' })
     if (path === '/api/care-gaps') return json(careFixture, 200, { ETag: '"1"' })
+    if (path === '/api/actions') return json({ actions: [] })
     throw new Error(`unexpected ${path}`)
   })
   vi.stubGlobal('fetch', fetchMock); store = new LiveStore()
@@ -85,5 +86,13 @@ describe('HTTP client', () => {
     fetchMock.mockResolvedValueOnce(json({ detail: 'Not available' }, 404)).mockResolvedValueOnce(json({ detail: { code: 'bad', message: 'Try again.' } }, 422))
     await expect(request('/api/x')).rejects.toMatchObject({ status: 404, message: 'Not available' })
     await expect(request('/api/x')).rejects.toMatchObject({ status: 422, code: 'bad', message: 'Try again.' })
+  })
+  it('sends the demo authority header only after the switch is enabled', async () => {
+    setDemoRole('authority')
+    await request('/api/actions')
+    expect(fetchMock.mock.calls.at(-1)?.[1].headers['X-Demo-Role']).toBe('authority')
+    setDemoRole('public')
+    await request('/api/actions')
+    expect(fetchMock.mock.calls.at(-1)?.[1].headers['X-Demo-Role']).toBeUndefined()
   })
 })
