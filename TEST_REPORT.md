@@ -4,7 +4,7 @@ Date: 2026-12-06 (Asia/Kolkata). The results below are from runs in this workspa
 
 ## Full suite
 
-`OMP_NUM_THREADS=1 .venv/bin/python -m pytest -q`: **145 passed, 2 warnings**. The warnings are the existing OpenTelemetry and Starlette TestClient deprecations. The suite includes contract coverage, stale-state handling, action persistence and restart, replay fixture integrity, and temporary frontend-hosting checks.
+`WAYMARK_REQUIRE_FULL_DATA=1 WAYMARK_WEATHER_SOURCE=replay_shifted:summaries/open_meteo_raw_response.json .venv/bin/python -m pytest -q -rs`: **145 passed, 0 skipped, 0 failed, 2 warnings in 31.55s**. The warnings are the OpenTelemetry `_logs` deprecation and Starlette TestClient's `httpx` deprecation. The full-data gate was enabled and all required pipeline inputs were present in this workspace. The suite includes contract coverage, stale-state handling, action persistence and restart, replay fixture integrity, and temporary frontend-hosting checks.
 
 `python scripts/lint_wording.py`: **0 findings**. Its tests verify the exact four excluded paths, the allowed negated phrases, bare-word failures, and new-document coverage.
 
@@ -16,11 +16,11 @@ Date: 2026-12-06 (Asia/Kolkata). The results below are from runs in this workspa
 
 ## Fresh clone
 
-A clone into `/tmp/waymark-b8-fresh`, Python 3.12 virtual environment creation, and dependency installation succeeded. The staged B8 candidate was then applied for the data-dependent checks. The first dependency attempt failed because name resolution was unavailable in the restricted network; the network-enabled retry succeeded.
+On 2026-12-06 (Asia/Kolkata), cloned the final B8b tree to `/tmp/waymark-b8b-verified`, created a Python 3.12 virtual environment, and installed all pinned requirements successfully. `python -m pipeline.care_build` passed using only tracked setup data: **28 hospitals and 846 cells**.
 
-The data-dependent setup did not pass in the fresh clone: `pipeline.care_build` could not find `data/processed/hospitals_houston.parquet`; contract capture and server startup could not find `data/processed/cells_train.parquet`. With replay weather and refresh disabled, the fresh-clone full test run reported **40 passed, 59 failed, 1 skipped, 45 errors, 2 warnings**. These are fresh-clone results, not the full-data workspace result above.
+From that clone, with replay weather and refresh disabled, `.venv/bin/python -m pytest -q -rs` reported **141 passed, 4 skipped, 0 failed, 2 warnings in 28.59s**. The four skips identify missing full-pipeline inputs: `crashes_houston.parquet`; `houston_roads.graphml`; `training_table.parquet` plus crashes and `crash_cells.parquet`; and `training_table.parquet` for worker parity. The tests use the shared `full_data` marker, and `WAYMARK_REQUIRE_FULL_DATA=1` converts missing-input skips to failures.
 
-Some bytecode files are already tracked despite the ignore rule; running Python modified tracked bytecode in the fresh clone. The model files, replay fixture, and hospital exclusions configuration are tracked. The processed cells and hospital tables and `data/raw/hospitals_manual.csv` are not tracked. The care build needs the processed cells and hospitals plus the tracked exclusions configuration; rebuilding the hospital table also needs the manual CSV and OSM inputs. See README for the required inputs.
+The fresh clone includes the model files, replay fixture, hospital exclusions, and the four small data inputs needed for setup. The larger road graph and crash-derived inputs remain untracked. See README for rebuild commands and the separate Phase 1 runbook reference.
 
 ## Endpoint and persistence checks
 

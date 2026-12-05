@@ -71,7 +71,7 @@ def test_artifacts_consistent():
     assert np.allclose(c.sum(axis=1), booster.predict(X, raw_score=True), atol=1e-6)
 
 
-@pytest.mark.skipif(not Path("data/processed/training_table.parquet").exists(), reason="training table not built")
+@pytest.mark.full_data('data/processed/training_table.parquet', 'data/processed/crashes_houston.parquet', 'data/processed/crash_cells.parquet')
 def test_train_serve_feature_parity():
     from common.features import hourly_table, attach_features
     from common.inputs import load_inputs

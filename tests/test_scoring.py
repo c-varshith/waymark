@@ -67,6 +67,7 @@ def test_snapshot_and_sensitivity(setup_scoring):
         print("weather gains:", {f: float(gains[FEATURES.index(f)]) for f in ("temp", "humidity", "precip", "cloud", "wind")})
 
 
+@pytest.mark.full_data('data/processed/training_table.parquet')
 def test_worker_training_parity(setup_scoring):
     _, worker, _ = setup_scoring
     train = pd.read_parquet(PROC / "training_table.parquet", filters=[("split", "==", "train")])

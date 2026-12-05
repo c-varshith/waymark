@@ -34,6 +34,7 @@ def test_region_config():
     assert REGION["h3_res"] == 9
 
 
+@pytest.mark.full_data('data/processed/crashes_houston.parquet')
 def test_crashes():
     df = pd.read_parquet(need(PROCESSED / "crashes_houston.parquet"))
     assert {"id", "start_time_local", "hour_utc", "lat", "lon", "city", "timezone"} <= set(df.columns)
@@ -58,6 +59,7 @@ def test_weather():
     assert not w.drop(columns="hour_utc").isna().any().any()
 
 
+@pytest.mark.full_data('data/processed/houston_roads.graphml')
 def test_roads():
     G = ox.load_graphml(need(PROCESSED / "houston_roads.graphml"))
     assert G.number_of_edges() >= 3_000

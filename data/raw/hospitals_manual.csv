@@ -1,0 +1,2 @@
+osm_id,name,emergency,lat,lon,source_url,coordinate_source_url
+manual_texas_childrens_tmc,Texas Children's Hospital - Texas Medical Center,yes,29.708001,-95.401458,https://www.texaschildrens.org/locations/texas-childrens-hospital/emergency-room-pediatric-er-texas-medical-center,https://www.findlatitudeandlongitude.com/l/Texas%2BChildren%27s%2BHospital%2B-%2BWest%2BTower%2C%2B6621%2C%2BFannin%2BStreet%2C%2BTexas%2BMedical%2BCenter%2C%2BHouston%2C%2BHarris%2BCounty%2C%2BTexas%2C%2B77030%2C%2BUSA/9342637/
