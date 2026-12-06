@@ -91,3 +91,49 @@
   .topbar__sign { padding: 4px 8px; gap: 8px; } .demo-role > span { max-width: 180px; }
   .demo-role__switch button { min-height: 36px; padding: 3px 8px; }
 }
+
+/* ---------- Care planner: ranked list beside the shared risk map ---------- */
+.stage--care { grid-template-columns: minmax(340px, 390px) minmax(0, 1fr); }
+.stage--care .mapstage { grid-column: 2; grid-row: 1; min-height: 520px; }
+.careplanner { grid-column: 1; grid-row: 1; min-width: 0; min-height: 0; overflow-y: auto; padding: 12px; background: var(--paper); border-right: 1px solid var(--line); }
+.careplanner__head { margin-bottom: 12px; }
+.careplanner__head h1 { font-size: 1.35rem; margin: 4px 0 6px; }
+.careplanner__head p:last-child { margin: 0; color: var(--ink); font-size: .84rem; line-height: 1.4; }
+.careplanner__stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+.careplanner__stats .stat { min-width: 0; padding: 8px; }
+.careplanner__stats .stat__value { font-size: 1.25rem; }
+.careplanner__stats .stat__hint { font-size: .72rem; }
+.careplanner__zero { display: grid; gap: 6px; margin: 8px 0 12px; padding: 10px; background: var(--yellow-tint); border-left: 4px solid var(--lane-yellow); font-size: .83rem; }
+.careplanner__zero .btn { justify-self: start; }
+.careplanner__filters { display: grid; gap: 8px; padding: 8px 0; border-block: 1px solid var(--line); font-size: .82rem; }
+.careplanner__filters label { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.careplanner__filters input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--sign-green); }
+.careplanner__min input { width: 88px; min-height: 36px; margin-left: auto; padding: 4px 8px; border: 1px solid var(--grey); border-radius: 4px; }
+.careplanner__filters .btn { justify-self: start; }
+.careplanner__list { list-style: none; display: grid; gap: 6px; margin: 8px 0; padding: 0; }
+.care-row { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); color: var(--asphalt); text-align: left; }
+.care-row:hover, .care-row[aria-current='true'] { border-color: var(--sign-green); background: var(--concrete); }
+.care-row__rank { padding-top: 3px; color: var(--grey); font-weight: 800; }
+.care-row__main, .care-row__right { display: grid; min-width: 0; gap: 4px; }
+.care-row__title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-weight: 700; }
+.care-row__title .chip, .care-row__right .chip { font-size: .65rem; padding: 1px 6px; }
+.care-row__hospital { overflow: hidden; color: var(--ink); font-size: .76rem; text-overflow: ellipsis; white-space: nowrap; }
+.care-row__bar, .care-detail-meter { position: relative; display: block; height: 7px; overflow: hidden; border-radius: 5px; background: var(--line); }
+.care-row__bar-fill, .care-detail-meter > span { display: block; height: 100%; background: var(--sign-green); }
+.care-row__bar-mark, .care-detail-meter > i { position: absolute; top: -2px; bottom: -2px; left: 75%; width: 2px; background: var(--asphalt); }
+.care-row__right { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; margin-top: 4px; font-size: .72rem; }
+.care-row__right > span { min-width: 0; }
+.care-row__right strong { font-variant-numeric: tabular-nums; }
+.care-row__no-gap { color: var(--ink); font-size: .7rem; font-weight: 600; }
+.careplanner__selected { margin: 12px 0; padding: 10px; border: 1px solid var(--line); border-radius: 5px; background: var(--concrete); font-size: .82rem; }
+.careplanner__selected h2 { font-size: .95rem; margin-bottom: 6px; }
+.careplanner__selected p { margin: 4px 0; }
+.care-detail-meter { margin-top: 8px; }
+.careplanner__notes { margin: 12px 0; padding: 10px; border-top: 1px solid var(--line); font-size: .78rem; }
+.careplanner__notes summary { min-height: 36px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.careplanner__notes p { margin: 8px 0 0; }
+@media (max-width: 1023px) {
+  .stage--care { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(360px, 58dvh); }
+  .stage--care .careplanner { grid-column: 1; grid-row: 1; overflow: visible; border-right: 0; border-bottom: 1px solid var(--line); }
+  .stage--care .mapstage { grid-column: 1; grid-row: 2; min-height: 360px; }
+}

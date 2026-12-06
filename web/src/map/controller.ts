@@ -1,4 +1,5 @@
 import * as maplibregl from 'maplibre-gl'
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import type { GeoJSONSource, MapGeoJSONFeature } from 'maplibre-gl'
 import type { Hospital } from '../api/contracts'
 import { diffPaint, RISK_CLASSES } from './risk'
@@ -10,6 +11,7 @@ import type { CellGeo } from './geo'
 export const ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors. Weather by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>'
 const COLORS = { asphalt: '#1E2327', yellow: '#F5B700', green: '#0B6B50', concrete: '#F4F5F3', nodata: '#C9CCC6' }
 const SRC = 'cells'
+maplibregl.setWorkerUrl(maplibreWorkerUrl)
 const state = (name: string) => ['boolean', ['feature-state', name], false] as maplibregl.ExpressionSpecification
 
 export type Hover = { cell: string; x: number; y: number } | null
@@ -36,6 +38,9 @@ export class RiskMap {
   private tileErrors = 0
   private ready: Promise<void>
   private geo = new Map<string, CellGeo>()
+  private hospitalById = new Map<string, Hospital>()
+  private careMatches = new Set<string>()
+  private careFilterActive = false
   private plain = false
   private fitted = false
   lastApplyMs: number | null = null
@@ -64,16 +69,20 @@ export class RiskMap {
     m.addImage('hatch', hatch(), { pixelRatio: 2 })
     m.addSource(SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, promoteId: 'cell' })
     m.addSource('hospitals', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    m.addSource('care-line', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
     const step: unknown[] = ['step', ['coalesce', ['feature-state', 'risk'], -1], 'rgba(0,0,0,0)', 0, RISK_CLASSES[0].color]
     for (const c of RISK_CLASSES.slice(1)) step.push(c.min, c.color)
     const dur = reduceMotion ? 0 : 400
-    m.addLayer({ id: 'cells-nodata', type: 'fill', source: SRC, paint: { 'fill-pattern': 'hatch', 'fill-opacity': .85 } })
-    m.addLayer({ id: 'cells-fill', type: 'fill', source: SRC, paint: { 'fill-color': step as unknown as maplibregl.ExpressionSpecification, 'fill-opacity': .84, 'fill-color-transition': { duration: dur, delay: 0 } } })
+    const careOpacity: maplibregl.ExpressionSpecification = ['case', ['==', ['feature-state', 'careMatch'], false], .14, .84]
+    m.addLayer({ id: 'cells-nodata', type: 'fill', source: SRC, paint: { 'fill-pattern': 'hatch', 'fill-opacity': ['case', ['==', ['feature-state', 'careMatch'], false], .14, .85] } })
+    m.addLayer({ id: 'cells-fill', type: 'fill', source: SRC, paint: { 'fill-color': step as unknown as maplibregl.ExpressionSpecification, 'fill-opacity': careOpacity, 'fill-color-transition': { duration: dur, delay: 0 } } })
     m.addLayer({ id: 'cells-line', type: 'line', source: SRC, paint: { 'line-color': COLORS.asphalt, 'line-opacity': .18, 'line-width': .5 } })
     m.addLayer({ id: 'cells-gap', type: 'line', source: SRC, paint: { 'line-color': COLORS.green, 'line-width': ['case', state('gap'), 3, 0], 'line-dasharray': [2, 1.5] } })
     m.addLayer({ id: 'cells-flagged', type: 'line', source: SRC, paint: { 'line-color': COLORS.asphalt, 'line-width': ['case', state('flagged'), 2.5, 0] } })
     m.addLayer({ id: 'cells-hover', type: 'line', source: SRC, paint: { 'line-color': COLORS.asphalt, 'line-width': ['case', state('hover'), 2, 0], 'line-opacity': .7 } })
     m.addLayer({ id: 'cells-selected', type: 'line', source: SRC, paint: { 'line-color': COLORS.yellow, 'line-width': ['case', state('selected'), 5, 0] } })
+    m.addLayer({ id: 'care-line', type: 'line', source: 'care-line', paint: { 'line-color': '#315C78', 'line-width': 2, 'line-dasharray': [2, 1.5] } })
+    m.addLayer({ id: 'care-line-label', type: 'symbol', source: 'care-line', layout: { 'symbol-placement': 'line-center', 'text-field': ['get', 'label'], 'text-size': 12, 'text-font': ['Open Sans Bold', 'Arial Unicode MS Regular'], 'text-offset': [0, -1] }, paint: { 'text-color': '#1E2327', 'text-halo-color': '#F4F5F3', 'text-halo-width': 2 } })
     m.addLayer({ id: 'hospitals', type: 'circle', source: 'hospitals', paint: {
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 8], 'circle-stroke-width': 2.5, 'circle-stroke-color': COLORS.green,
       'circle-color': ['case', ['==', ['get', 'emergency'], 'yes'], COLORS.green, COLORS.concrete] } })
@@ -107,8 +116,36 @@ export class RiskMap {
   }
   async setHospitals(list: Hospital[]) {
     await this.ready
+    this.hospitalById = new Map(list.map(h => [h.id, h]))
     const features = list.map(h => ({ type: 'Feature' as const, properties: { id: h.id, name: h.name, emergency: h.emergency }, geometry: { type: 'Point' as const, coordinates: [h.lon, h.lat] } }))
     ;(this.map.getSource('hospitals') as GeoJSONSource).setData({ type: 'FeatureCollection', features })
+  }
+  async setCareView(enabled: boolean) {
+    await this.ready
+    if (!enabled) await this.setCareMatches(null)
+    this.careFilterActive = enabled
+    const radius = enabled ? ['interpolate', ['linear'], ['zoom'], 9, 6, 14, 11] : ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 8]
+    this.map.setPaintProperty('hospitals', 'circle-radius', radius as maplibregl.ExpressionSpecification)
+  }
+  async setCareMatches(cells: string[] | null) {
+    await this.ready
+    if (this.careFilterActive) {
+      const next = new Set(cells ?? this.geo.keys())
+      for (const id of this.geo.keys()) if (this.careMatches.has(id) !== next.has(id)) this.map.setFeatureState({ source: SRC, id }, { careMatch: next.has(id) })
+      this.careMatches = next
+    }
+  }
+  async setCareLine(cell: string | null, hospitalId: string | null, distanceKm: number | null) {
+    await this.ready
+    const source = this.map.getSource('care-line') as GeoJSONSource | undefined
+    if (!source) return
+    const cellCenter = cell ? this.geo.get(cell)?.center : null
+    const hospital = hospitalId ? this.hospitalById.get(hospitalId) : null
+    const data = cellCenter && hospital ? {
+      type: 'FeatureCollection' as const,
+      features: [{ type: 'Feature' as const, properties: { label: distanceKm == null ? 'Straight-line distance' : `Straight-line distance · ${distanceKm.toFixed(1)} km` }, geometry: { type: 'LineString' as const, coordinates: [cellCenter, [hospital.lon, hospital.lat]] } }],
+    } : { type: 'FeatureCollection' as const, features: [] }
+    source.setData(data)
   }
   /** Writes feature-state only for cells whose value changed. Returns the elapsed ms. */
   async applyRows(rows: JoinedRow[]) {

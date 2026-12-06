@@ -17,6 +17,7 @@ import { TopCells } from './panels/TopCells'
 import { CellSummary } from './panels/CellSummary'
 import { MapStage } from './map/MapStage'
 import { Placeholder } from './views/Placeholder'
+import { CarePlanner } from './views/CarePlanner'
 import Styleguide from './views/Styleguide'
 
 const NAV: Record<(typeof VIEWS)[number], { label: string; icon: IconName }> = {
@@ -29,6 +30,7 @@ function Shell({ role, onRoleChange }: { role: DemoRole; onRoleChange: (role: De
   const { route, go } = useRoute()
   const [statics, retry] = useStatics()
   const [fly, setFly] = useState<{ cell: string; n: number } | null>(null)
+  const [careMatches, setCareMatches] = useState<string[] | null>(null)
   useEffect(() => { liveStore.start(); return () => liveStore.stop() }, [])
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && route.cell && !document.querySelector('[role=dialog]')) go(route.view, null) }
@@ -37,6 +39,7 @@ function Shell({ role, onRoleChange }: { role: DemoRole; onRoleChange: (role: De
   const view = (VIEWS as readonly string[]).includes(route.view) ? route.view : 'map'
   const navViews = role === 'authority' ? VIEWS : VIEWS.filter(v => v !== 'actions')
   const activeView = role === 'public' && view === 'actions' ? 'map' : view
+  const showMap = activeView === 'map' || activeView === 'care'
   const rows = live.live?.rows ?? []
   const row = route.cell ? rows.find(r => r.cell === route.cell) ?? null : null
   const select = (cell: string | null) => go(view, cell)
@@ -63,14 +66,18 @@ function Shell({ role, onRoleChange }: { role: DemoRole; onRoleChange: (role: De
     </nav>
     <main id="main-content" tabIndex={-1} className="main">
       <div className="banners"><Banners state={live} /></div>
-      <div className={`stage${activeView === 'map' ? '' : ' stage--hidden'}`}>
-        <MapStage visible={activeView === 'map'} live={live} statics={statics} retry={retry} selected={route.cell} flyRequest={fly} onSelect={select} />
+      <div className={`stage${activeView === 'map' ? '' : activeView === 'care' ? ' stage--care' : ' stage--hidden'}`}>
+        <MapStage visible={showMap} careView={activeView === 'care'} careMatches={careMatches} live={live} statics={statics} retry={retry} selected={route.cell} flyRequest={fly} onSelect={select} />
         {activeView === 'map' && <aside className="side" aria-label="Cell details">
           <Panel title="Selected cell"><CellSummary row={row} rows={rows} onClear={() => select(null)} /></Panel>
           <Panel title="Top cells now"><TopCells rows={rows} snapshotId={live.live?.scores.snapshot_id ?? null} selected={route.cell} onSelect={selectFromList} /></Panel>
         </aside>}
+        {activeView === 'care' && <CarePlanner rows={rows} selected={route.cell}
+          d75={live.live?.care.d75_km ?? null} threshold={live.live?.scores.threshold ?? live.live?.care.threshold ?? null}
+          hospitalCount={statics.status === 'ready' ? statics.data.hospitals.length : null} stale={live.stale}
+          onSelect={selectFromList} onFilteredCells={setCareMatches} onPeakReplay={() => {}} />}
       </div>
-      {activeView !== 'map' && <Placeholder view={activeView} />}
+      {activeView !== 'map' && activeView !== 'care' && <Placeholder view={activeView} />}
       <footer className="foot">Relative index 0 to 100, not a probability. Planning view, not dispatch. Distances are straight-line. Houston only.</footer>
     </main>
   </div>

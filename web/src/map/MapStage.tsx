@@ -10,9 +10,9 @@ import { formatIndex, formatKm, shortCell } from '../lib/format'
 import { Legend } from '../panels/Legend'
 import { Button, ErrorState, Skeleton } from '../ui/components'
 
-type Props = { visible: boolean; live: LiveState; statics: StaticState; retry: () => void; selected: string | null; flyRequest: { cell: string; n: number } | null; onSelect: (cell: string | null) => void }
+type Props = { visible: boolean; careView?: boolean; careMatches?: string[] | null; live: LiveState; statics: StaticState; retry: () => void; selected: string | null; flyRequest: { cell: string; n: number } | null; onSelect: (cell: string | null) => void }
 
-export function MapStage({ visible, live, statics, retry, selected, flyRequest, onSelect }: Props) {
+export function MapStage({ visible, careView = false, careMatches = null, live, statics, retry, selected, flyRequest, onSelect }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const mapRef = useRef<RiskMap | null>(null)
   const [hover, setHover] = useState<Hover>(null)
@@ -20,6 +20,7 @@ export function MapStage({ visible, live, statics, retry, selected, flyRequest, 
   const [notice, setNotice] = useState('')
   const reduced = useReducedMotion()
   const rows = live.live?.rows ?? null
+  const selectedCare = rows?.find(row => row.cell === selected)?.care ?? null
   const onSelectRef = useRef(onSelect)
   useEffect(() => { onSelectRef.current = onSelect })
   const rowsRef = useRef(rows)
@@ -45,6 +46,9 @@ export function MapStage({ visible, live, statics, retry, selected, flyRequest, 
   }, [statics])
 
   useEffect(() => { if (rows) void mapRef.current?.applyRows(rows) }, [rows])
+  useEffect(() => { void mapRef.current?.setCareView(careView) }, [careView])
+  useEffect(() => { void mapRef.current?.setCareMatches(careView ? careMatches : null) }, [careView, careMatches])
+  useEffect(() => { void mapRef.current?.setCareLine(careView ? selected : null, selectedCare?.hospital_id ?? null, selectedCare?.hospital_km ?? null) }, [careView, selected, selectedCare, statics])
   const lastFly = useRef(0)
   useEffect(() => {
     const fly = !!flyRequest && flyRequest.cell === selected && flyRequest.n !== lastFly.current

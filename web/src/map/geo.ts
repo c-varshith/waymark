@@ -1,5 +1,5 @@
 export type CellGeo = { id: string; center: [number, number]; bounds: [number, number, number, number] }
-type Feature = { geometry?: { coordinates?: unknown }; properties?: { cell?: unknown } }
+type Feature = { geometry?: { coordinates?: unknown }; properties?: { cell?: unknown; lat?: unknown; lon?: unknown } }
 function walk(c: unknown, f: (x: number, y: number) => void) { if (Array.isArray(c) && typeof c[0] === 'number') f(c[0] as number, c[1] as number); else if (Array.isArray(c)) c.forEach(i => walk(i, f)) }
 export function cellGeo(features: unknown[]): Map<string, CellGeo> {
   const out = new Map<string, CellGeo>()
@@ -8,7 +8,12 @@ export function cellGeo(features: unknown[]): Map<string, CellGeo> {
     if (typeof id !== 'string') continue
     let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity
     walk(f.geometry?.coordinates, (x, y) => { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y) })
-    if (Number.isFinite(w)) out.set(id, { id, center: [(w + e) / 2, (s + n) / 2], bounds: [w, s, e, n] })
+    if (Number.isFinite(w)) {
+      const lat = f.properties?.lat
+      const lon = f.properties?.lon
+      const center = typeof lon === 'number' && Number.isFinite(lon) && typeof lat === 'number' && Number.isFinite(lat) ? [lon, lat] as [number, number] : [(w + e) / 2, (s + n) / 2] as [number, number]
+      out.set(id, { id, center, bounds: [w, s, e, n] })
+    }
   }
   return out
 }
