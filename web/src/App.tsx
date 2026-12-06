@@ -20,6 +20,7 @@ import { CellInspector } from './views/CellInspector'
 import { ChangeFeed } from './views/ChangeFeed'
 import { ReplayClock } from './views/ReplayClock'
 import { useScenario } from './state/scenario'
+import { AboutView, ReportView } from './views/FactsViews'
 import Styleguide from './views/Styleguide'
 import { ActionsView, PublicLedgerView } from './views/ActionsView'
 
@@ -94,7 +95,8 @@ function Shell({ role, onRoleChange }: { role: DemoRole; onRoleChange: (role: De
       {activeView === 'map' && <ChangeFeed state={displayLive} feedState={live} onSelect={selectFromList} />}
       {activeView === 'actions' && <ActionsView isAuthority={role === 'authority'} cell={route.cell} rows={live.stale ? [] : live.live?.rows ?? []} />}
       {activeView === 'ledger' && <PublicLedgerView />}
-      {activeView !== 'map' && activeView !== 'care' && activeView !== 'actions' && activeView !== 'ledger' && <Placeholder view={activeView} />}
+      {activeView === 'about' && <AboutView />}
+      {activeView !== 'about' && activeView !== 'map' && activeView !== 'care' && activeView !== 'actions' && activeView !== 'ledger' && <Placeholder view={activeView} />}
       <footer className="foot">Relative index 0 to 100, not a probability. Planning view, not dispatch. Distances are straight-line. Houston only.</footer>
     </main>
   </div>
@@ -105,5 +107,8 @@ export default function App() {
   const [role, setRole] = useState<DemoRole>('public')
   const changeRole = (next: DemoRole) => { setRole(next); setDemoRole(next) }
   useEffect(() => { const f = () => setHash(location.hash); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  const report = /^#\/report\/([^/?#]+)(?:\?(.*))?$/.exec(hash)
+  if (hash === '#/landing') return null
+  if (report) return <ReportView key={hash} cell={report[1]} at={new URLSearchParams(report[2]).get('at')}/>
   return <ToastProvider>{hash === '#/styleguide' ? <Styleguide /> : <Shell role={role} onRoleChange={changeRole} />}</ToastProvider>
 }

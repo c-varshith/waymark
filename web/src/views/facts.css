@@ -1,0 +1,19 @@
+.facts { margin: 0 auto; padding: clamp(12px, 2vw, 24px); max-width: 76rem; width: 100%; display:grid; gap:14px; }
+.facts section { min-width:0; padding:16px; background:var(--paper); border-left:4px solid var(--steel); border-radius:var(--r-panel); }
+.facts section p,.facts section ul,.facts section h3 {margin-top:8px}
+.facts ul {padding-left:1.3em}
+.facts h1 {line-height:1.2}
+.facts h2 {font-size:1.15rem}
+.facts nav {display:flex; gap:8px; flex-wrap:wrap}
+.fact-limits {display:grid;gap:3px}
+.facts .table-wrap {margin:12px 0}
+@page {size:A4; margin:12mm}
+@media print {
+  body:has(.print-report), body:has(.print-report) #root {background:white;height:auto;overflow:visible}
+  .print-report {display:block;max-width:none;padding:0;color:black;font-size:10pt;line-height:1.2}
+  .print-report nav {display:none}
+  .print-report h1 {font-size:19pt}
+  .print-report h2 {font-size:13pt}
+  .print-report section {break-inside:avoid;border:0;border-top:1px solid #555;padding:2mm 0;margin:2mm 0}
+  .print-report .fact-limits {gap:0}
+}

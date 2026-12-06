@@ -131,7 +131,7 @@ export function CellInspector({ rows, selected, snapshotId, d75, at = null, isAu
         {care?.care_gap === true ? <Chip kind="gap">CARE GAP</Chip> : care?.care_gap === false ? <span>No care gap</span> : <span>Care-gap status unavailable</span>}
       </section>
       <nav className="inspector__actions" aria-label="Cell report and action links">
-        <a className="btn" target="_blank" rel="noreferrer" href={reportPath}>Open report</a>
+        <a className="btn" href={'#/report/'+encodeURIComponent(cell)+(at?'?at='+encodeURIComponent(at):'')}>Open report</a>
         <a className="btn" href={`${reportPath}&download=1`}>Download report as Markdown</a>
         {isAuthority && <Button variant="primary" onClick={() => onCreateAction(cell)}>Create action</Button>}
       </nav>

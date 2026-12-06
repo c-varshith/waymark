@@ -81,3 +81,9 @@ The Authority register filters by stage, priority, category and text. A selected
 - Browser gate PASS. Against a real API with replay weather and an isolated SQLite file, WM-0001 went from Open to In progress, Completed and Verified. Its public row persisted after reload and contained neither its cell nor its private description.
 - Typecheck and build passed. Vitest passed 72 tests in 11 files. Wording had 0 findings, contrast passed 23 checks, and check_protected.sh printed OK.
 - BLOCKERS: the action contract exposes creation and latest update times. The drawer also lists successful updates seen while it is open. Earlier individual updates cannot be loaded through this contract.
+
+## F10 — Printable reports and limits
+
+- F9 commit 98ecf81 changed 11 files (+645/−6).
+- PASS. Chrome printed both a live report and a saved-hour report on one A4 page each. All 60 About table cells matched the model card text exactly. The limits list ended at 564 px on a 1366 × 768 viewport.
+- Typecheck and production build passed, 73 tests passed in 12 files, wording had 0 findings and check_protected.sh printed OK. The build still has the Vite chunk advisory.
