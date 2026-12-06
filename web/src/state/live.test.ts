@@ -57,6 +57,33 @@ describe('live store', () => {
     const sent = fetchMock.mock.calls.filter(call => call[0] === '/api/scores').at(-1)?.[1]
     expect(sent.headers['If-None-Match']).toBe('"1"')
   })
+  it('fetches WebSocket summary event ids and throttles live announcements', async () => {
+    const event = (id: number) => ({ id, snapshot_id: 2, hour_utc: '2026-12-06T12:00:00Z', kind: 'newly_flagged', cell: `cell-${id}`, risk_before: null, risk_after: 97, delta: null, hospital_name: null, hospital_km: null })
+    fetchMock.mockImplementation(async (path: string) => {
+      if (path === '/api/changes') return json({ events: [] })
+      if (path.startsWith('/api/changes?')) {
+        const since = Number(new URLSearchParams(path.split('?')[1]).get('since_id') ?? 0)
+        return json({ events: [event(1), event(2), event(3)].filter(row => row.id > since) })
+      }
+      if (path === '/api/snapshot/meta') return json(metaFixture)
+      return json({})
+    })
+    store.start(); await settle()
+    const summary = { flagged_count: 44, flagged_delta: 2, care_gap_count: 4, care_gap_delta: 0, newly_flagged: 2, cleared: 0, event_ids: [1] }
+    Socket.instances[0].message({ ...wsSnapshot, changes_summary: summary })
+    await settle()
+    expect(store.state.changes.map(row => row.id)).toEqual([1])
+    expect(store.state.changeAnnouncement).toBe('1 new change')
+    Socket.instances[0].message({ ...wsSnapshot, changes_summary: { ...summary, event_ids: [2] } })
+    await settle()
+    expect(store.state.changes.map(row => row.id)).toEqual([2, 1])
+    expect(store.state.changeAnnouncement).toBe('1 new change')
+    await vi.advanceTimersByTimeAsync(15_000)
+    Socket.instances[0].message({ ...wsSnapshot, changes_summary: { ...summary, event_ids: [3] } })
+    await settle()
+    expect(store.state.changes.map(row => row.id)).toEqual([3, 2, 1])
+    expect(store.state.changeAnnouncement).toBe('1 new change')
+  })
   it('updates weather from status without replacing live rows', () => {
     store.start(); Socket.instances[0].message(wsSnapshot)
     Socket.instances[0].message({ schema: 1, type: 'status', state: 'fixture', weather: { source: 'fixture', is_live: false, stale: true, age_seconds: null } })

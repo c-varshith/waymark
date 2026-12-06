@@ -9,7 +9,7 @@ import wsSnapshot from './fixtures/ws_snapshot.json'
 import wsStatus from './fixtures/ws_status.json'
 import wsHeartbeat from './fixtures/ws_heartbeat.json'
 import explain from './fixtures/explain.json'
-import { parseCareGaps, parseCells, parseExplain, parseHealth, parseHospitals, parseMessage, parseMeta, parseScores } from './contracts'
+import { parseCareGaps, parseCells, parseChanges, parseChangesSummary, parseExplain, parseHealth, parseHospitals, parseMessage, parseMeta, parseScores } from './contracts'
 import { formatHour, formatKm, formatNumber } from '../lib/format'
 import { makeHash, parseHash } from '../lib/hash'
 
@@ -21,6 +21,12 @@ describe('saved contracts', () => {
   it('parses hospitals', () => expect(parseHospitals(hospitals)).toHaveLength(28))
   it('parses snapshot metadata', () => expect(parseMeta(meta).snapshot_id).toBe(1))
   it('parses WebSocket snapshot', () => expect(parseMessage(wsSnapshot).type).toBe('snapshot'))
+  it('parses the change summary carried by WebSocket snapshots', () => {
+    const message = parseMessage(wsSnapshot)
+    expect(message.type === 'snapshot' && message.changes_summary).toMatchObject({ flagged_count: 2, care_gap_count: 0, event_ids: [] })
+    expect(parseChanges({ events: [] })).toEqual([])
+    expect(parseChangesSummary({ flagged_count: 1, flagged_delta: 0, care_gap_count: 0, care_gap_delta: 0, newly_flagged: 0, cleared: 0, event_ids: [] }).event_ids).toEqual([])
+  })
   it('parses WebSocket status', () => expect(parseMessage(wsStatus).type).toBe('status'))
   it('parses WebSocket heartbeat', () => expect(parseMessage(wsHeartbeat).type).toBe('heartbeat'))
   it('parses all 13 explanation contributions without exposing margin fields', () => {

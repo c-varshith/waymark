@@ -7,7 +7,10 @@ export type Meta = { snapshot_id: number | null; hour_utc: string | null; state:
 export type ExplainContribution = { feature: string; label: string; value: number; contribution: number; direction: 'raises' | 'lowers' }
 export type ExplainPrompt = { feature: string; text: string }
 export type Explain = { cell: string; mode: string; model_version: string; weather: Weather; risk_index: number | null; flagged: boolean | null; unit: string; contributions: ExplainContribution[]; prompts: ExplainPrompt[]; caveat: string }
-export type Message = { type: 'snapshot'; snapshot_id: number | null; scores: Scores; care_gaps: CareGaps } | { type: 'status'; state: string; weather: Weather } | { type: 'heartbeat'; snapshot_id: number | null }
+export type ChangeKind = 'newly_flagged' | 'cleared' | 'care_gap_opened' | 'care_gap_closed' | 'riser'
+export type ChangeEvent = { id: number; snapshot_id: number; hour_utc: string; kind: ChangeKind; cell: string; risk_before: number | null; risk_after: number | null; delta: number | null; hospital_name: string | null; hospital_km: number | null }
+export type ChangesSummary = { flagged_count: number | null; flagged_delta: number | null; care_gap_count: number | null; care_gap_delta: number | null; newly_flagged: number; cleared: number; event_ids: number[] }
+export type Message = { type: 'snapshot'; snapshot_id: number | null; scores: Scores; care_gaps: CareGaps; changes_summary: ChangesSummary | null } | { type: 'status'; state: string; weather: Weather } | { type: 'heartbeat'; snapshot_id: number | null }
 
 type ObjectValue = Record<string, unknown>
 function object(value: unknown, path: string): ObjectValue { if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`Invalid ${path}: expected object`); return value as ObjectValue }
@@ -33,10 +36,21 @@ export function parseExplain(v: unknown): Explain {
   const prompts = rows(o, 'prompts').map(item => { const row = object(item, 'prompt'); return { feature: field<string>(row, 'feature', 'string'), text: field<string>(row, 'text', 'string') } })
   return { cell: field<string>(o, 'cell', 'string'), mode: field<string>(o, 'mode', 'string'), model_version: field<string>(o, 'model_version', 'string'), weather: parseWeather(o.weather), risk_index: field<number | null>(o, 'risk_index', 'number', true), flagged: field<boolean | null>(o, 'flagged', 'boolean', true), unit: field<string>(o, 'unit', 'string'), contributions, prompts, caveat: field<string>(o, 'caveat', 'string') }
 }
+export function parseChange(v: unknown): ChangeEvent {
+  const o = object(v, 'change')
+  const kind = field<string>(o, 'kind', 'string')
+  if (!['newly_flagged', 'cleared', 'care_gap_opened', 'care_gap_closed', 'riser'].includes(kind)) throw new Error(`Invalid change kind: ${kind}`)
+  return { id: field(o, 'id', 'number'), snapshot_id: field(o, 'snapshot_id', 'number'), hour_utc: field(o, 'hour_utc', 'string'), kind: kind as ChangeKind, cell: field(o, 'cell', 'string'), risk_before: field(o, 'risk_before', 'number', true), risk_after: field(o, 'risk_after', 'number', true), delta: field(o, 'delta', 'number', true), hospital_name: field(o, 'hospital_name', 'string', true), hospital_km: field(o, 'hospital_km', 'number', true) }
+}
+export function parseChanges(v: unknown): ChangeEvent[] { const o = object(v, 'changes'); return rows(o, 'events').map(parseChange) }
+export function parseChangesSummary(v: unknown): ChangesSummary {
+  const o = object(v, 'changes summary')
+  return { flagged_count: field(o, 'flagged_count', 'number', true), flagged_delta: field(o, 'flagged_delta', 'number', true), care_gap_count: field(o, 'care_gap_count', 'number', true), care_gap_delta: field(o, 'care_gap_delta', 'number', true), newly_flagged: field(o, 'newly_flagged', 'number'), cleared: field(o, 'cleared', 'number'), event_ids: rows(o, 'event_ids').map(id => { if (typeof id !== 'number' || !Number.isInteger(id)) throw new Error('Invalid event id'); return id }) }
+}
 export function parseHealth(v: unknown) { const o = object(v, 'health'); return { status: field<string>(o, 'status', 'string'), mode: field<string>(o, 'mode', 'string'), weather: parseWeather(o.weather) } }
 export function parseCells(v: unknown) { const o = object(v, 'cells'); if (field<string>(o, 'type', 'string') !== 'FeatureCollection') throw new Error('Invalid cells type'); return rows(o, 'features').map(item => { const f = object(item, 'feature'); const p = object(f.properties, 'properties'); field<string>(p, 'cell', 'string'); object(f.geometry, 'geometry'); return f }) }
 export function parseHospitals(v: unknown) { const o = object(v, 'hospitals'); return rows(o, 'hospitals').map(item => { const h = object(item, 'hospital'); field<string>(h, 'id', 'string'); field<string | null>(h, 'name', 'string', true); field<number>(h, 'lat', 'number'); field<number>(h, 'lon', 'number'); return h }) }
-export function parseMessage(v: unknown): Message { const o = object(v, 'message'); const type = field<string>(o, 'type', 'string'); field<number>(o, 'schema', 'number'); if (type === 'snapshot') return { type, snapshot_id: field(o, 'snapshot_id', 'number', true), scores: parseScores(o.scores), care_gaps: parseCareGaps(o.care_gaps) }; if (type === 'status') return { type, state: field(o, 'state', 'string'), weather: parseWeather(o.weather) }; if (type === 'heartbeat') return { type, snapshot_id: field(o, 'snapshot_id', 'number', true) }; throw new Error(`Unknown message type: ${type}`) }
+export function parseMessage(v: unknown): Message { const o = object(v, 'message'); const type = field<string>(o, 'type', 'string'); field<number>(o, 'schema', 'number'); if (type === 'snapshot') return { type, snapshot_id: field(o, 'snapshot_id', 'number', true), scores: parseScores(o.scores), care_gaps: parseCareGaps(o.care_gaps), changes_summary: o.changes_summary == null ? null : parseChangesSummary(o.changes_summary) }; if (type === 'status') return { type, state: field(o, 'state', 'string'), weather: parseWeather(o.weather) }; if (type === 'heartbeat') return { type, snapshot_id: field(o, 'snapshot_id', 'number', true) }; throw new Error(`Unknown message type: ${type}`) }
 
 export type Hospital = { id: string; name: string | null; lat: number; lon: number; emergency: string | null }
 export function toHospitals(v: unknown): Hospital[] { return parseHospitals(v).map(h => ({ id: h.id as string, name: h.name as string | null, lat: h.lat as number, lon: h.lon as number, emergency: typeof h.emergency === 'string' ? h.emergency : null })) }

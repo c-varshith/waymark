@@ -1,18 +1,19 @@
 import { ApiError, request } from '../api/client'
-import { parseCareGaps, parseMessage, parseMeta, parseScores } from '../api/contracts'
-import type { CareGaps, Meta, ScoreRow, Scores, Weather } from '../api/contracts'
+import { parseCareGaps, parseChanges, parseMessage, parseMeta, parseScores } from '../api/contracts'
+import type { CareGaps, ChangeEvent, ChangesSummary, Meta, ScoreRow, Scores, Weather } from '../api/contracts'
+import { mergeChanges } from './changes'
 
 export type Link = 'connecting' | 'live' | 'polling' | 'offline'
 export type JoinedRow = ScoreRow & { care: CareGaps['cells'][number] | null }
 export type Snapshot = { scores: Scores; care: CareGaps; rows: JoinedRow[] }
-export type LiveState = { link: Link; mode: string | null; weather: Weather | null; meta: Meta | null; live: Snapshot | null; replay: Snapshot | null; stale: boolean; error: string | null; changes: unknown[]; changesAvailable: boolean | null }
+export type LiveState = { link: Link; mode: string | null; weather: Weather | null; meta: Meta | null; live: Snapshot | null; replay: Snapshot | null; stale: boolean; error: string | null; changes: ChangeEvent[]; changesAvailable: boolean | null; changesSummary: ChangesSummary | null; newChangeUntil: Record<number, number>; changeAnnouncement: string }
 export const reconnectDelay = (attempt: number) => Math.min(30_000, 1000 * 2 ** Math.min(attempt, 5))
 export function joinSnapshot(scores: Scores, care: CareGaps): Snapshot {
   const byCell = new Map(care.cells.map(row => [row.cell, row]))
   return { scores, care, rows: scores.scores.map(row => ({ ...row, care: byCell.get(row.cell) ?? null })) }
 }
 export class LiveStore {
-  state: LiveState = { link: 'connecting', mode: null, weather: null, meta: null, live: null, replay: null, stale: false, error: null, changes: [], changesAvailable: null }
+  state: LiveState = { link: 'connecting', mode: null, weather: null, meta: null, live: null, replay: null, stale: false, error: null, changes: [], changesAvailable: null, changesSummary: null, newChangeUntil: {}, changeAnnouncement: '' }
   private listeners = new Set<() => void>()
   private socket: WebSocket | null = null
   private retry: ReturnType<typeof setTimeout> | null = null
@@ -25,6 +26,8 @@ export class LiveStore {
   private epoch = 0
   private abort: AbortController | null = null
   private tags: { scores: string | null; care: string | null } = { scores: null, care: null }
+  private lastAnnouncedAt = Number.NEGATIVE_INFINITY
+  private highlightTimers = new Set<ReturnType<typeof setTimeout>>()
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener) } }
   getSnapshot = () => this.state
   private update(value: Partial<LiveState>) { this.state = { ...this.state, ...value }; this.listeners.forEach(listener => listener()) }
@@ -39,6 +42,8 @@ export class LiveStore {
     this.started = false; this.epoch++; this.abort?.abort(); this.abort = null; document.removeEventListener('visibilitychange', this.onVisibility)
     if (this.retry) clearTimeout(this.retry); if (this.monitor) clearInterval(this.monitor); if (this.pollTimer) clearInterval(this.pollTimer)
     this.retry = null; this.monitor = null; this.pollTimer = null; this.polling = false
+    for (const timer of this.highlightTimers) clearTimeout(timer)
+    this.highlightTimers.clear()
     const socket = this.socket; this.socket = null; socket?.close()
   }
   setReplay(scores: Scores, care: CareGaps) { this.update({ replay: joinSnapshot(scores, care) }) }
@@ -60,7 +65,8 @@ export class LiveStore {
         if (this.pollTimer) clearInterval(this.pollTimer); this.pollTimer = null
         if (msg.type === 'snapshot') {
           if (msg.scores.snapshot_id !== msg.snapshot_id || msg.care_gaps.snapshot_id !== msg.snapshot_id) throw new Error('Snapshot identifiers do not match.')
-          this.update({ link: 'live', live: joinSnapshot(msg.scores, msg.care_gaps), mode: msg.scores.mode, weather: msg.scores.weather, stale: msg.scores.weather.stale === true, error: null })
+          this.update({ link: 'live', live: joinSnapshot(msg.scores, msg.care_gaps), mode: msg.scores.mode, weather: msg.scores.weather, stale: msg.scores.weather.stale === true, error: null, changesSummary: msg.changes_summary })
+          if (msg.changes_summary && !msg.scores.weather.stale) void this.refreshChanges(msg.changes_summary)
           void this.refreshMeta(msg.snapshot_id)
         } else if (msg.type === 'status') this.update({ link: 'live', mode: msg.state === 'fixture' ? 'fixture' : this.state.mode, weather: msg.weather, stale: msg.state === 'degraded' || msg.weather.stale === true, error: msg.state === 'degraded' ? 'The data feed is degraded.' : null })
         else this.update({ link: 'live', error: null })
@@ -91,7 +97,10 @@ export class LiveStore {
         if (!scores || !care || scores.snapshot_id !== meta.snapshot_id || care.snapshot_id !== meta.snapshot_id) throw new Error('Snapshot data is incomplete or changed during refresh.')
         if (scoresResult.status === 'ok') this.tags.scores = scoresResult.etag
         if (careResult.status === 'ok') this.tags.care = careResult.etag
-        this.update({ live: joinSnapshot(scores, care), mode: scores.mode })
+        const previousMeta = this.state.meta
+        const changesSummary: ChangesSummary = { flagged_count: meta.flagged_count, flagged_delta: previousMeta?.flagged_count == null || meta.flagged_count == null ? null : meta.flagged_count - previousMeta.flagged_count, care_gap_count: meta.care_gap_count, care_gap_delta: previousMeta?.care_gap_count == null || meta.care_gap_count == null ? null : meta.care_gap_count - previousMeta.care_gap_count, newly_flagged: 0, cleared: 0, event_ids: [] }
+        this.update({ live: joinSnapshot(scores, care), mode: scores.mode, changesSummary })
+        if (!meta.weather.stale) void this.fetchChangesSinceLatest(true)
       }
       if (!this.started || epoch !== this.epoch || this.state.link === 'live') return
       this.update({ meta, weather: meta.weather, link: 'polling', stale: meta.weather.stale === true, error: null })
@@ -113,9 +122,46 @@ export class LiveStore {
     try {
       const result = await request('/api/changes', null, this.abort?.signal)
       if (!this.started || epoch !== this.epoch || result.status !== 'ok') return
-      const data = result.data
-      const list = Array.isArray(data) ? data : data && typeof data === 'object' && 'events' in data && Array.isArray(data.events) ? data.events : []
-      this.update({ changes: list, changesAvailable: true })
+      const list = parseChanges(result.data)
+      this.mergeChangeEvents(list, false)
+      this.update({ changesAvailable: true })
     } catch (error) { if (this.started && epoch === this.epoch && error instanceof ApiError && error.status === 404) this.update({ changesAvailable: false }) }
+  }
+  private mergeChangeEvents(incoming: ChangeEvent[], announce: boolean) {
+    const merged = mergeChanges(this.state.changes, incoming)
+    if (!merged.added.length) return
+    const now = Date.now()
+    const newChangeUntil = { ...this.state.newChangeUntil }
+    if (announce) for (const event of merged.added) newChangeUntil[event.id] = now + 1500
+    let changeAnnouncement = this.state.changeAnnouncement
+    if (announce && now - this.lastAnnouncedAt >= 15_000) {
+      changeAnnouncement = `${merged.added.length} new change${merged.added.length === 1 ? '' : 's'}`
+      this.lastAnnouncedAt = now
+    }
+    this.update({ changes: merged.events, newChangeUntil, changeAnnouncement })
+    if (announce) for (const event of merged.added) {
+      const timer = setTimeout(() => {
+        this.highlightTimers.delete(timer)
+        const until = { ...this.state.newChangeUntil }
+        delete until[event.id]
+        this.update({ newChangeUntil: until })
+      }, 1500)
+      this.highlightTimers.add(timer)
+    }
+  }
+  private async refreshChanges(summary: ChangesSummary) {
+    const unseen = summary.event_ids.filter(id => !this.state.changes.some(event => event.id === id))
+    if (!unseen.length) return
+    const since = Math.max(0, ...this.state.changes.map(event => event.id))
+    await this.fetchChangesSinceLatest(true, since, new Set(unseen))
+  }
+  private async fetchChangesSinceLatest(announce: boolean, since = Math.max(0, ...this.state.changes.map(event => event.id)), wanted?: Set<number>) {
+    const epoch = this.epoch
+    try {
+      const result = await request(`/api/changes?limit=200&since_id=${since}`, null, this.abort?.signal)
+      if (!this.started || epoch !== this.epoch || result.status !== 'ok') return
+      const events = parseChanges(result.data)
+      this.mergeChangeEvents(wanted ? events.filter(event => wanted.has(event.id)) : events, announce)
+    } catch { /* The current snapshot remains usable if the optional feed is unavailable. */ }
   }
 }

@@ -17,6 +17,7 @@ import { MapStage } from './map/MapStage'
 import { Placeholder } from './views/Placeholder'
 import { CarePlanner } from './views/CarePlanner'
 import { CellInspector } from './views/CellInspector'
+import { ChangeFeed } from './views/ChangeFeed'
 import Styleguide from './views/Styleguide'
 
 const NAV: Record<(typeof VIEWS)[number], { label: string; icon: IconName }> = {
@@ -75,6 +76,7 @@ function Shell({ role, onRoleChange }: { role: DemoRole; onRoleChange: (role: De
           hospitalCount={statics.status === 'ready' ? statics.data.hospitals.length : null} stale={live.stale} isAuthority={role === 'authority'}
           onSelect={selectFromList} onCreateAction={cell => go('actions', cell)} onFilteredCells={setCareMatches} onPeakReplay={() => {}} />}
       </div>
+      {activeView === 'map' && <ChangeFeed state={live} onSelect={selectFromList} />}
       {activeView !== 'map' && activeView !== 'care' && <Placeholder view={activeView} />}
       <footer className="foot">Relative index 0 to 100, not a probability. Planning view, not dispatch. Distances are straight-line. Houston only.</footer>
     </main>

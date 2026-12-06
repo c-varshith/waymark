@@ -7,6 +7,7 @@ const paths = {
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></>,
   alert: <><path d="M12 3 2.5 20h19L12 3Z" /><path d="M12 10v4.5M12 17.2v.01" /></>,
   flag: <path d="M5 21V4M5 4h11l-2 4 2 4H5" />,
+  trend: <><path d="m4 16 5-5 4 3 7-8" /><path d="M14 6h6v6" /></>,
   map: <><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2V6Z" /><path d="M9 4v14M15 6v14" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   list: <path d="M8 6h12M8 12h12M8 18h12M4 6v.01M4 12v.01M4 18v.01" />,
