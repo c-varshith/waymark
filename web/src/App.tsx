@@ -4,7 +4,7 @@ import './styles/base.css'
 import './styles/ui.css'
 import './styles/shell.css'
 import { liveStore, useLive, useRoute, useStatics } from './state/instance'
-import { VIEWS } from './lib/hash'
+import { makeHash, VIEWS } from './lib/hash'
 import { Wordmark } from './ui/Logo'
 import { Icon } from './ui/icons'
 import type { IconName } from './ui/icons'
@@ -18,6 +18,8 @@ import { Placeholder } from './views/Placeholder'
 import { CarePlanner } from './views/CarePlanner'
 import { CellInspector } from './views/CellInspector'
 import { ChangeFeed } from './views/ChangeFeed'
+import { ReplayClock } from './views/ReplayClock'
+import { useScenario } from './state/scenario'
 import Styleguide from './views/Styleguide'
 
 const NAV: Record<(typeof VIEWS)[number], { label: string; icon: IconName }> = {
@@ -31,6 +33,8 @@ function Shell({ role, onRoleChange }: { role: DemoRole; onRoleChange: (role: De
   const [statics, retry] = useStatics()
   const [fly, setFly] = useState<{ cell: string; n: number } | null>(null)
   const [careMatches, setCareMatches] = useState<string[] | null>(null)
+  const [replayOpen, setReplayOpen] = useState(false)
+  const scenario = useScenario(replayOpen || Boolean(route.at) || route.view === 'care', route.at ?? null)
   useEffect(() => { liveStore.start(); return () => liveStore.stop() }, [])
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && route.cell && !document.querySelector('[role=dialog]')) go(route.view, null) }
@@ -40,9 +44,16 @@ function Shell({ role, onRoleChange }: { role: DemoRole; onRoleChange: (role: De
   const navViews = role === 'authority' ? VIEWS : VIEWS.filter(v => v !== 'actions')
   const activeView = role === 'public' && view === 'actions' ? 'map' : view
   const showMap = activeView === 'map' || activeView === 'care'
-  const rows = live.live?.rows ?? []
+  const displayLive = route.at ? { ...live, live: live.replay, mode: 'scenario', weather: live.replay?.scores.weather ?? { source: 'scenario_replay', is_live: false, stale: false, age_seconds: null }, stale: false, error: null } : live
+  const rows = displayLive.live?.rows ?? []
   const select = (cell: string | null) => go(view, cell)
   const selectFromList = (cell: string | null) => { go(view, cell); setFly(cell ? { cell, n: Date.now() } : null) }
+  const selectReplayHour = (at: string) => { setReplayOpen(true); go(view, route.cell, at) }
+  const peakReplay = () => {
+    const peak = scenario.presets.find(preset => preset.id === 'peak_flagged')
+    if (peak) selectReplayHour(peak.hour_utc)
+    else setReplayOpen(true)
+  }
   const skip = (id: string) => (e: React.MouseEvent) => { e.preventDefault(); document.getElementById(id)?.focus() }
 
   return <div className="app">
@@ -59,24 +70,27 @@ function Shell({ role, onRoleChange }: { role: DemoRole; onRoleChange: (role: De
         </div>
       </div>
     </header>
-    <StatusBar state={live} />
+    <StatusBar state={displayLive} scenarioAt={route.at ?? null} />
     <nav className="rail on-dark" aria-label="Primary">
-      {navViews.map(v => <a key={v} href={`#/${v}${route.cell ? `?cell=${encodeURIComponent(route.cell)}` : ''}`} className="rail__item" aria-current={activeView === v ? 'page' : undefined}><Icon name={NAV[v].icon} size={22} /><span>{NAV[v].label}</span></a>)}
+      {navViews.map(v => <a key={v} href={makeHash({ view: v, cell: route.cell, at: route.at })} className="rail__item" aria-current={activeView === v ? 'page' : undefined}><Icon name={NAV[v].icon} size={22} /><span>{NAV[v].label}</span></a>)}
     </nav>
     <main id="main-content" tabIndex={-1} className="main">
-      <div className="banners"><Banners state={live} /></div>
-      <div className={`stage${activeView === 'map' ? '' : activeView === 'care' ? ' stage--care' : ' stage--hidden'}`}>
-        <MapStage visible={showMap} careView={activeView === 'care'} careMatches={careMatches} live={live} statics={statics} retry={retry} selected={route.cell} flyRequest={fly} onSelect={select} />
+      <div className="banners"><Banners state={displayLive} /></div>
+      <div className={`stage${activeView === 'map' ? '' : activeView === 'care' ? ' stage--care' : ' stage--hidden'}${route.at ? ' stage--scenario' : ''}`}>
+        <MapStage visible={showMap} careView={activeView === 'care'} careMatches={careMatches} live={displayLive} statics={statics} retry={retry} selected={route.cell} flyRequest={fly} onSelect={select} />
         {activeView === 'map' && <aside className="side" aria-label="Cell details">
-          <CellInspector rows={rows} selected={route.cell} snapshotId={live.live?.scores.snapshot_id ?? null} d75={live.live?.care.d75_km ?? null}
+          <CellInspector rows={rows} selected={route.cell} snapshotId={displayLive.live?.scores.snapshot_id ?? null} d75={displayLive.live?.care.d75_km ?? null} at={route.at ?? null}
             isAuthority={role === 'authority'} onSelect={selectFromList} onCreateAction={cell => go('actions', cell)} />
         </aside>}
         {activeView === 'care' && <CarePlanner rows={rows} selected={route.cell}
-          snapshotId={live.live?.scores.snapshot_id ?? null} d75={live.live?.care.d75_km ?? null} threshold={live.live?.scores.threshold ?? live.live?.care.threshold ?? null}
-          hospitalCount={statics.status === 'ready' ? statics.data.hospitals.length : null} stale={live.stale} isAuthority={role === 'authority'}
-          onSelect={selectFromList} onCreateAction={cell => go('actions', cell)} onFilteredCells={setCareMatches} onPeakReplay={() => {}} />}
+          snapshotId={displayLive.live?.scores.snapshot_id ?? null} d75={displayLive.live?.care.d75_km ?? null} threshold={displayLive.live?.scores.threshold ?? displayLive.live?.care.threshold ?? null}
+          hospitalCount={statics.status === 'ready' ? statics.data.hospitals.length : null} stale={displayLive.stale} isAuthority={role === 'authority'} at={route.at ?? null} peakReplayAvailable={scenario.presets.some(preset => preset.id === 'peak_flagged')}
+          onSelect={selectFromList} onCreateAction={cell => go('actions', cell)} onFilteredCells={setCareMatches} onPeakReplay={peakReplay} />}
       </div>
-      {activeView === 'map' && <ChangeFeed state={live} onSelect={selectFromList} />}
+      {(activeView === 'map' || activeView === 'care') && <ReplayClock at={route.at ?? null} profile={scenario.profile} presets={scenario.presets} profileLoading={scenario.profileLoading} profileError={scenario.profileError}
+        replayLoading={scenario.replayLoading} replayError={scenario.replayError} replay={live.replay} onOpen={() => setReplayOpen(true)} onSelectHour={selectReplayHour}
+        onBackToLive={() => { go(view, route.cell, null); setReplayOpen(false) }} onRetryProfile={scenario.retryProfile} onRetryReplay={scenario.retryReplay} />}
+      {activeView === 'map' && <ChangeFeed state={displayLive} feedState={live} onSelect={selectFromList} />}
       {activeView !== 'map' && activeView !== 'care' && <Placeholder view={activeView} />}
       <footer className="foot">Relative index 0 to 100, not a probability. Planning view, not dispatch. Distances are straight-line. Houston only.</footer>
     </main>

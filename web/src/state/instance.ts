@@ -35,7 +35,7 @@ export function useStatics(): [StaticState, () => void] {
 export function useRoute() {
   const [route, setRoute] = useState(() => parseHash(location.hash))
   useEffect(() => { const f = () => setRoute(parseHash(location.hash)); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
-  const go = useCallback((view: string, cell: string | null) => { location.hash = makeHash({ view, cell }) }, [])
+  const go = useCallback((view: string, cell: string | null, at = route.at) => { location.hash = makeHash({ view, cell, at }) }, [route.at])
   return { route, go }
 }
 export function useReducedMotion() {

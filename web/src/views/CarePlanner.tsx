@@ -9,6 +9,8 @@ type Props = {
   rows: JoinedRow[]
   selected: string | null
   snapshotId: number | null
+  at?: string | null
+  peakReplayAvailable?: boolean
   d75: number | null
   threshold: number | null
   hospitalCount: number | null
@@ -20,7 +22,7 @@ type Props = {
   onPeakReplay: () => void
 }
 
-export function CarePlanner({ rows, selected, snapshotId, d75, threshold, hospitalCount, stale, isAuthority, onSelect, onCreateAction, onFilteredCells, onPeakReplay }: Props) {
+export function CarePlanner({ rows, selected, snapshotId, d75, threshold, hospitalCount, stale, isAuthority, at = null, peakReplayAvailable = true, onSelect, onCreateAction, onFilteredCells, onPeakReplay }: Props) {
   const [gapsOnly, setGapsOnly] = useState(false)
   const [emergencyOnly, setEmergencyOnly] = useState(false)
   const [minimumText, setMinimumText] = useState('')
@@ -47,7 +49,7 @@ export function CarePlanner({ rows, selected, snapshotId, d75, threshold, hospit
     </div>
     {gapDataAvailable && gaps === 0 && !stale && <div className="careplanner__zero" role="status">
       <strong>No care-gap cells in this hour.</strong> No cell is both flagged and farther than D75 at this hour.
-      <button type="button" className="btn btn--secondary" disabled onClick={onPeakReplay} title="Replay controls are added in F8">Go to peak replay hour (available in F8)</button>
+      <button type="button" className="btn btn--secondary" disabled={!peakReplayAvailable} onClick={onPeakReplay}>Go to peak replay hour</button>
     </div>}
     {stale && <div className="careplanner__zero" role="status"><strong>Care-gap status is unavailable.</strong> The index remains visible, but stale weather hides flagged status.</div>}
     <div className="careplanner__filters" aria-label="Care list filters">
@@ -75,7 +77,7 @@ export function CarePlanner({ rows, selected, snapshotId, d75, threshold, hospit
         </li>
       })}
     </ol>}
-    <CellInspector rows={rows} selected={selected} snapshotId={snapshotId} d75={d75} isAuthority={isAuthority} onSelect={onSelect} onCreateAction={onCreateAction} />
+    <CellInspector rows={rows} selected={selected} snapshotId={snapshotId} d75={d75} at={at} isAuthority={isAuthority} onSelect={onSelect} onCreateAction={onCreateAction} />
     <details className="careplanner__notes"><summary>Distance notes and data limits</summary>
       <p>Maximum cell-to-listed-hospital distance in this table: 5.3 km. Two hospital pairs are close together: 87.5 m and 86.6 m.</p>
       <p>Emergency capability tags are volunteer-tagged or manually set and unverified. Hospital locations represent the listed entries.</p>

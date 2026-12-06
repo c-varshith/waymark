@@ -5,7 +5,7 @@ import { formatIndex, formatKm, shortCell } from '../lib/format'
 import { Chip, EmptyState } from '../ui/components'
 
 /** Ten highest indices. Re-sorted once per snapshot id, and the keyboard route to a cell. */
-export function TopCells({ rows, snapshotId, selected, onSelect }: { rows: JoinedRow[]; snapshotId: number | null; selected: string | null; onSelect: (cell: string) => void }) {
+export function TopCells({ rows, snapshotId, selected, onSelect }: { rows: JoinedRow[]; snapshotId: number | string | null; selected: string | null; onSelect: (cell: string) => void }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const top = useMemo(() => topCells(rows, 10), [snapshotId, rows.length])
   const live = new Map(rows.map(r => [r.cell, r]))

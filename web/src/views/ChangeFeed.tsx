@@ -21,12 +21,15 @@ function delta(value: number | null | undefined) {
   return value > 0 ? `+${formatInt(value)}` : value < 0 ? `−${formatInt(Math.abs(value))}` : '0'
 }
 
-function Summary({ state, now }: { state: LiveState; now: number }) {
-  const summary = state.stale ? null : state.changesSummary
-  const latest = state.changes[0]
+function Summary({ state, feedState, now }: { state: LiveState; feedState: LiveState; now: number }) {
+  const isScenario = state.mode === 'scenario'
+  const summary = isScenario || state.stale ? null : state.changesSummary
+  const latest = feedState.changes[0]
+  const flagged = isScenario ? state.live?.scores.flagged_count : summary?.flagged_count
+  const gaps = isScenario ? state.live?.care.care_gap_count : summary?.care_gap_count
   return <div className="change-summary" aria-label="Current change summary">
-    <div><span>Flagged now</span><strong>{formatInt(summary?.flagged_count)}</strong><small>Change {delta(summary?.flagged_delta)}</small></div>
-    <div><span>Care gaps now</span><strong>{formatInt(summary?.care_gap_count)}</strong><small>Change {delta(summary?.care_gap_delta)}</small></div>
+    <div><span>Flagged now</span><strong>{formatInt(flagged)}</strong><small>Change {delta(isScenario ? null : summary?.flagged_delta)}</small></div>
+    <div><span>Care gaps now</span><strong>{formatInt(gaps)}</strong><small>Change {delta(isScenario ? null : summary?.care_gap_delta)}</small></div>
     <div><span>Last change</span><strong>{latest ? relativeTime(latest.hour_utc, now) : '—'}</strong><small>{latest ? shortCell(latest.cell) : 'No recent event'}</small></div>
   </div>
 }
@@ -46,7 +49,7 @@ function ChangeRow({ event, highlighted, now, onSelect }: { event: ChangeEvent; 
   </li>
 }
 
-export function ChangeFeed({ state, onSelect }: { state: LiveState; onSelect: (cell: string) => void }) {
+export function ChangeFeed({ state, feedState = state, onSelect }: { state: LiveState; feedState?: LiveState; onSelect: (cell: string) => void }) {
   const [filter, setFilter] = useState<ChangeFilter>('all')
   const [now, setNow] = useState(0)
   useEffect(() => {
@@ -54,16 +57,16 @@ export function ChangeFeed({ state, onSelect }: { state: LiveState; onSelect: (c
     const timer = setInterval(() => setNow(Date.now()), 10_000)
     return () => { clearTimeout(start); clearInterval(timer) }
   }, [])
-  const events = visibleChanges(state.changes, filter)
+  const events = visibleChanges(feedState.changes, filter)
   return <section className="change-area" aria-label="Live changes and top cells">
-    <Panel title="Changing now" className="change-feed" actions={<div className="change-filters" role="group" aria-label="Filter changes">
+    <Panel title={state.mode === 'scenario' ? 'Changing now · live feed' : 'Changing now'} className="change-feed" actions={<div className="change-filters" role="group" aria-label="Filter changes">
       {(['all', 'flags', 'care'] as const).map(key => <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>{key === 'all' ? 'All' : key === 'flags' ? 'Flags' : 'Care gaps'}</button>)}
     </div>}>
-      <Summary state={state} now={now} />
-      <p className="sr-only" aria-live="polite" aria-atomic="true">{state.changeAnnouncement}</p>
-      {state.stale && <p className="change-stale" role="status">Weather is stale. The last good snapshot is retained; no new change rows are being added.</p>}
-      {!state.stale && state.changesAvailable === false && <p className="change-stale" role="status">The change feed is unavailable. The model refreshes every minute.</p>}
-      {events.length ? <ol className="change-list">{events.map(event => <ChangeRow key={event.id} event={event} highlighted={(state.newChangeUntil[event.id] ?? 0) > now} now={now} onSelect={onSelect} />)}</ol> : <p className="change-empty">{state.stale ? 'No new changes are available while weather is stale.' : 'No changes since you opened this page; the model refreshes every minute.'}</p>}
+      <Summary state={state} feedState={feedState} now={now} />
+      <p className="sr-only" aria-live="polite" aria-atomic="true">{feedState.changeAnnouncement}</p>
+      {feedState.stale && <p className="change-stale" role="status">Weather is stale. The last good snapshot is retained; no new change rows are being added.</p>}
+      {!feedState.stale && feedState.changesAvailable === false && <p className="change-stale" role="status">The change feed is unavailable. The model refreshes every minute.</p>}
+      {events.length ? <ol className="change-list">{events.map(event => <ChangeRow key={event.id} event={event} highlighted={(feedState.newChangeUntil[event.id] ?? 0) > now} now={now} onSelect={onSelect} />)}</ol> : <p className="change-empty">{feedState.stale ? 'No new changes are available while weather is stale.' : 'No changes since you opened this page; the model refreshes every minute.'}</p>}
     </Panel>
     <Panel title="Top cells now" className="change-topcells">
       <TopCells rows={state.live?.rows ?? []} snapshotId={state.live?.scores.snapshot_id ?? null} selected={null} onSelect={onSelect} />

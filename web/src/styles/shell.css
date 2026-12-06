@@ -53,6 +53,35 @@
 @media (max-width: 1023px) { .change-area { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) { .change-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .change-summary > div:last-child { grid-column: 1 / -1; } .change-row__button { grid-template-columns: 20px minmax(0, 1fr); } .change-row__button time { grid-column: 2; } }
 
+/* ---------- F8: explicit saved-hour scenario control ---------- */
+.stage--scenario { outline: 5px solid var(--steel); outline-offset: -5px; }
+.stage--scenario .mapstage { box-shadow: inset 0 0 0 4px var(--steel); }
+.replay-clock { display: grid; gap: 10px; margin: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
+.replay-clock--active { border: 3px solid var(--steel); }
+.replay-clock__activebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.replay-clock__activebar p { flex: 1 1 360px; margin: 0; font-size: .84rem; line-height: 1.4; }
+.replay-clock__body { display: grid; gap: 10px; }
+.replay-clock__note, .replay-clock__legend { margin: 0; color: var(--ink); font-size: .78rem; }
+.replay-clock__slider { display: grid; grid-template-columns: auto minmax(100px, 1fr) auto; align-items: center; gap: 12px; font-size: .82rem; }
+.replay-clock__slider input { width: 100%; accent-color: var(--steel); }
+.replay-clock__slider output { font-weight: 700; font-variant-numeric: tabular-nums; }
+.replay-hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; align-items: end; min-height: 84px; padding: 4px; border-bottom: 1px solid var(--line); }
+.replay-hour { position: relative; display: grid; grid-template-rows: 14px 50px 12px; justify-items: center; align-items: end; gap: 1px; min-width: 0; padding: 1px; border: 1px solid transparent; border-radius: 3px; background: transparent; color: var(--asphalt); }
+.replay-hour__count { font-size: .55rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.replay-hour__bar { align-self: end; width: 75%; height: var(--bar-height); max-height: 48px; background: var(--steel); border: 1px solid var(--asphalt); border-bottom: 0; }
+.replay-hour__gap { position: absolute; bottom: 14px; width: 5px; height: 5px; border: 1px solid var(--paper); border-radius: 50%; background: var(--lane-yellow); }
+.replay-hour__label { font-size: .58rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.replay-hour:hover, .replay-hour--selected { outline: 2px solid var(--asphalt); outline-offset: -1px; background: var(--yellow-tint); }
+.replay-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.replay-clock__error { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--brick); font-size: .82rem; }
+@media (max-width: 600px) {
+  .replay-clock__slider { grid-template-columns: minmax(0, 1fr) auto; }
+  .replay-clock__slider label { grid-column: 1 / -1; }
+  .replay-hour__count { font-size: .43rem; }
+  .replay-hour__label { font-size: .5rem; }
+  .replay-hours { gap: 1px; padding: 2px; }
+}
+
 /* ---------- Map stage + right panel ---------- */
 .stage { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) var(--panel-w); }
 .stage--hidden { display: block; flex: 0; height: 0; min-height: 0; overflow: hidden; }

@@ -42,7 +42,7 @@ describe('saved contracts', () => {
 describe('formatting and links', () => {
   it('keeps missing values distinct from zero', () => { expect(formatNumber(null)).toBe('—'); expect(formatKm(null)).toBe('—'); expect(formatNumber(0)).toBe('0.0'); expect(formatKm(0)).toBe('0.0 km'); expect(formatHour(null)).toBe('—') })
   it('shows Houston time and UTC', () => { expect(formatHour('2026-12-05T19:00:00Z')).toContain('1:00 PM Houston'); expect(formatHour('2026-12-05T19:00:00Z')).toContain('7:00 PM UTC') })
-  it('round trips the selected view and cell', () => expect(parseHash(makeHash({ view: 'care', cell: '89446c06923ffff' }))).toEqual({ view: 'care', cell: '89446c06923ffff' }))
+  it('round trips the selected view, cell and replay hour', () => expect(parseHash(makeHash({ view: 'care', cell: '89446c06923ffff', at: '2026-12-04T14:00:00+00:00' }))).toEqual({ view: 'care', cell: '89446c06923ffff', at: '2026-12-04T14:00:00+00:00' }))
 })
 describe('optional backend fields', () => {
   it('accepts snapshots without the B1 change summary and without next_score_utc', () => { expect(parseMeta(meta).next_score_utc).toBeNull(); expect(parseScores(scores).threshold).toBe(95) })

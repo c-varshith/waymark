@@ -7,11 +7,13 @@ import { summarize } from '../map/risk'
 import { useNow } from '../state/instance'
 
 /** Always visible: what the data is and how fresh it is. */
-export function StatusBar({ state }: { state: LiveState }) {
+export function StatusBar({ state, scenarioAt = null }: { state: LiveState; scenarioAt?: string | null }) {
   const now = useNow(1000)
   const snap = state.live
   const chip = modeChip(state.mode, state.weather)
   const hour = hourParts(snap?.scores.hour_utc)
+  const scenarioHourAt = scenarioAt ?? snap?.scores.hour_utc
+  const scenarioHour = state.mode === 'scenario' && scenarioHourAt ? new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Chicago', hour: '2-digit', hour12: false }).format(new Date(scenarioHourAt)) : null
   const stale = state.stale || state.weather?.stale === true
   const sum = snap ? summarize(snap.rows) : null
   const flagged = stale || !sum ? '—' : formatInt(snap?.scores.flagged_count ?? sum.flagged)
@@ -19,7 +21,7 @@ export function StatusBar({ state }: { state: LiveState }) {
   return (
     <div className="statusbar on-dark" role="region" aria-label="Data status">
       <div className="statusbar__row">
-        <Chip kind={chip.kind}>{chip.label}</Chip>
+        <Chip kind={chip.kind}>{scenarioHour ? `${chip.label} ${scenarioHour}:00` : chip.label}</Chip>
         {stale && <Chip kind="stale">STALE</Chip>}
         <span className="sb"><span className="sb__k">Weather</span><span className="sb__v">{state.weather ? `${state.weather.source ?? '—'} (${formatAge(state.weather.age_seconds)} old)` : '—'}</span></span>
         <span className="sb"><span className="sb__k">Valid hour</span><span className="sb__v">{hour ? `${hour.local} Houston (${hour.utc})` : '—'}</span></span>

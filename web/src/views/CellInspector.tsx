@@ -10,7 +10,7 @@ import { Button, Chip, ErrorState, Panel, Skeleton } from '../ui/components'
 import { TopCells } from '../panels/TopCells'
 import { contributionWidth, explanationChanged, visibleContributions } from './explain'
 
-type Result = { data: Explain; snapshotId: number | null; updatedAt: number }
+type Result = { data: Explain; snapshotId: number | null; at: string | null; updatedAt: number }
 type Failure = { cell: string; message: string }
 const EMPTY_CONTRIBUTIONS: ExplainContribution[] = []
 
@@ -19,6 +19,7 @@ type Props = {
   selected: string | null
   snapshotId: number | null
   d75: number | null
+  at?: string | null
   isAuthority: boolean
   onSelect: (cell: string) => void
   onCreateAction: (cell: string) => void
@@ -26,7 +27,7 @@ type Props = {
 
 function signed(value: number) { return `${value > 0 ? '+' : ''}${value.toFixed(4)}` }
 
-export function CellInspector({ rows, selected, snapshotId, d75, isAuthority, onSelect, onCreateAction }: Props) {
+export function CellInspector({ rows, selected, snapshotId, d75, at = null, isAuthority, onSelect, onCreateAction }: Props) {
   const [result, setResult] = useState<Result | null>(null)
   const [failure, setFailure] = useState<Failure | null>(null)
   const [retry, setRetry] = useState(0)
@@ -42,13 +43,14 @@ export function CellInspector({ rows, selected, snapshotId, d75, isAuthority, on
     if (!cell) return
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
-      void request(`/api/explain/${encodeURIComponent(cell)}`, null, controller.signal).then(response => {
+      const scenarioQuery = at ? `?at=${encodeURIComponent(at)}` : ''
+      void request(`/api/explain/${encodeURIComponent(cell)}${scenarioQuery}`, null, controller.signal).then(response => {
         if (response.status !== 'ok') return
         const data = parseExplain(response.data)
         if (controller.signal.aborted) return
         const before = priorResult.current
-        const changed = before?.data.cell === cell && before.snapshotId !== snapshotId && (before.data.risk_index !== data.risk_index || explanationChanged(before.data.contributions, data.contributions))
-        const next = { data, snapshotId, updatedAt: Date.now() }
+        const changed = before?.data.cell === cell && (before.snapshotId !== snapshotId || before.at !== at) && (before.data.risk_index !== data.risk_index || explanationChanged(before.data.contributions, data.contributions))
+        const next = { data, snapshotId, at, updatedAt: Date.now() }
         priorResult.current = next
         setResult(next)
         setFailure(null)
@@ -62,10 +64,10 @@ export function CellInspector({ rows, selected, snapshotId, d75, isAuthority, on
       })
     }, 300)
     return () => { clearTimeout(timer); controller.abort() }
-  }, [cell, snapshotId, retry, reducedMotion])
+  }, [cell, snapshotId, at, retry, reducedMotion])
 
   const row = cell ? rows.find(item => item.cell === cell) ?? null : null
-  const current = result?.data.cell === cell ? result : null
+  const current = result?.data.cell === cell && result.at === at ? result : null
   const currentFailure = failure?.cell === cell ? failure : null
   const loading = Boolean(cell && !current && !currentFailure)
   const threshold = THRESHOLD
@@ -81,13 +83,13 @@ export function CellInspector({ rows, selected, snapshotId, d75, isAuthority, on
   const careWidth = care?.hospital_km == null ? null : Math.min(100, care.hospital_km / careScaleKm * 100)
   const d75Mark = d75 == null ? null : Math.min(100, d75 / careScaleKm * 100)
 
-  if (!cell) return <Panel title="Top cells now"><TopCells rows={rows} snapshotId={snapshotId} selected={selected} onSelect={onSelect} /></Panel>
+  if (!cell) return <Panel title="Top cells now"><TopCells rows={rows} snapshotId={snapshotId ?? at} selected={selected} onSelect={onSelect} /></Panel>
 
   const copyCell = async () => {
     try { await navigator.clipboard.writeText(cell); setCopyFeedback('Cell id copied.') }
     catch { setCopyFeedback('Copy is unavailable in this browser.') }
   }
-  const reportPath = `/api/report/${encodeURIComponent(cell)}?format=md`
+  const reportPath = `/api/report/${encodeURIComponent(cell)}?${at ? `at=${encodeURIComponent(at)}&` : ''}format=md`
 
   return <Panel title="Cell inspector" className="inspector">
     {loading && <Skeleton lines={5} label="Loading cell explanation" />}
