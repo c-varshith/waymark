@@ -231,3 +231,22 @@
   .stage--care .careplanner { grid-column: 1; grid-row: 1; overflow: visible; border-right: 0; border-bottom: 1px solid var(--line); }
   .stage--care .mapstage { grid-column: 1; grid-row: 2; min-height: 360px; }
 }
+
+/* Keep the map and side list in the scroll flow on short and narrow screens. */
+.stage:not(.stage--hidden) { flex: 0 0 auto; min-height: 440px; }
+@media (min-width:1024px) { .stage:not(.stage--hidden) {height:clamp(520px,66dvh,820px)} }
+@media (max-width:1023px) {
+  .stage:not(.stage--hidden) {height:auto;grid-template-rows:auto auto}
+  .mapstage,.stage--care .mapstage {height:clamp(360px,52dvh,620px)}
+  .stage--care .careplanner {max-height:65dvh;overflow:auto}
+}
+.app button, .app .btn, .app summary, .app .rail__item, .app .demo-role button, .app .field select,
+.app .careplanner__filters label, .app .change-filters button, .app .maplibregl-ctrl-group button,
+.app input[type=range], .app .careplanner__min input, .styleguide button {min-height:44px;min-width:44px}
+.app .replay-hours {grid-template-columns:repeat(auto-fit,minmax(44px,1fr));}
+.app .stage--hidden {display:none}
+.app .facts li a, .app .maplibregl-ctrl-attrib a {display:inline-flex;align-items:center;min-height:44px}
+.app .maplibregl-ctrl-attrib {max-width:100%}
+.app .legend {bottom:56px}
+.app .replay-hour__count,.app .replay-hour__label {font-size:.68rem}
+.app .mapstage__notice {pointer-events:none}

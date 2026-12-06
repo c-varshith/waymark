@@ -68,9 +68,9 @@ export function ChangeFeed({ state, feedState = state, onSelect }: { state: Live
       {!feedState.stale && feedState.changesAvailable === false && <p className="change-stale" role="status">The change feed is unavailable. The model refreshes every minute.</p>}
       {events.length ? <ol className="change-list">{events.map(event => <ChangeRow key={event.id} event={event} highlighted={(feedState.newChangeUntil[event.id] ?? 0) > now} now={now} onSelect={onSelect} />)}</ol> : <p className="change-empty">{feedState.stale ? 'No new changes are available while weather is stale.' : 'No changes since you opened this page; the model refreshes every minute.'}</p>}
     </Panel>
-    <Panel title="Top cells now" className="change-topcells">
+    <div id="cell-list" tabIndex={-1}><Panel title="Top cells now" className="change-topcells">
       <TopCells rows={state.live?.rows ?? []} snapshotId={state.live?.scores.snapshot_id ?? null} selected={null} onSelect={onSelect} />
-    </Panel>
+    </Panel></div>
   </section>
 }
 

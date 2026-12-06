@@ -59,7 +59,7 @@ export function MapStage({ visible, careView = false, careMatches = null, live, 
   useEffect(() => { if (visible) requestAnimationFrame(() => mapRef.current?.resize()) }, [visible])
 
   const sum = rows ? summarize(rows) : null
-  const announce = sum ? `${sum.total} cells, ${sum.flagged} flagged${sum.noData ? `, ${sum.noData} with no data` : ''}` : 'Waiting for the first snapshot'
+  const announce = sum ? `${sum.total} cells, ${live.stale ? "flag status unavailable" : sum.flagged + " flagged"}${sum.noData ? `, ${sum.noData} with no data` : ''}` : 'Waiting for the first snapshot'
   const hovered = hover && rows?.find(r => r.cell === hover.cell)
   return (
     <div className="mapstage" hidden={!visible}>

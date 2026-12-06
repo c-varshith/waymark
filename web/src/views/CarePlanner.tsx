@@ -52,7 +52,7 @@ export function CarePlanner({ rows, selected, snapshotId, d75, threshold, hospit
       <button type="button" className="btn btn--secondary" disabled={!peakReplayAvailable} onClick={onPeakReplay}>Go to peak replay hour</button>
     </div>}
     {stale && <div className="careplanner__zero" role="status"><strong>Care-gap status is unavailable.</strong> The index remains visible, but stale weather hides flagged status.</div>}
-    <div className="careplanner__filters" aria-label="Care list filters">
+    <div id="cell-list" tabIndex={-1} className="careplanner__filters" aria-label="Care list filters">
       <label><input type="checkbox" checked={gapsOnly} onChange={e => setGapsOnly(e.target.checked)} /> Care gaps only</label>
       <label><input type="checkbox" checked={emergencyOnly} onChange={e => setEmergencyOnly(e.target.checked)} /> Emergency-tagged only</label>
       <label className="careplanner__min">Minimum index <input type="number" min="0" max="100" step="1" value={minimumText} onChange={e => setMinimumText(e.target.value)} placeholder="Any" /></label>

@@ -10,7 +10,7 @@ export function TopCells({ rows, snapshotId, selected, onSelect }: { rows: Joine
   const top = useMemo(() => topCells(rows, 10), [snapshotId, rows.length])
   const live = new Map(rows.map(r => [r.cell, r]))
   if (!top.length) return <EmptyState title="No scored cells yet">Cells appear here as soon as the first snapshot arrives.</EmptyState>
-  return <ol className="topcells" id="cell-list" tabIndex={-1} aria-label="Top ten cells by relative index">
+  return <ol className="topcells" tabIndex={-1} aria-label="Top ten cells by relative index">
     {top.map((t, i) => { const r = live.get(t.cell) ?? t; const c = riskClass(r.risk_index); return (
       <li key={t.cell}><button type="button" className="topcell" aria-current={selected === t.cell || undefined} onClick={() => onSelect(t.cell)}>
         <span className="topcell__rank">{i + 1}</span>

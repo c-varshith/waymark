@@ -89,7 +89,7 @@ export function ReplayClock(props: Props) {
           </Button>)}
         </div>
         {props.replayLoading && <p role="status">Loading scenario scores; the previous scenario remains visible until this hour is ready.</p>}
-        {staleReplay && <p className="replay-clock__error" role="alert">Could not load {hourText(displayedHour)}. Showing the last loaded scenario. <Button small onClick={props.onRetryReplay}>Retry</Button></p>}
+        {staleReplay && <p className="replay-clock__error" role="alert">Could not load {hourText(displayedHour)}. {props.replay ? 'Showing the last loaded scenario.' : 'Scenario scores are unavailable.'} <Button small onClick={props.onRetryReplay}>Retry</Button></p>}
       </>}
     </div>}
   </section>

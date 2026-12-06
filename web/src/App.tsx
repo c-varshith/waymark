@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import './styles/tokens.css'
 import './styles/base.css'
 import './styles/ui.css'
@@ -46,7 +46,13 @@ function Shell({ role, onRoleChange }: { role: DemoRole; onRoleChange: (role: De
   const navViews = role === 'authority' ? VIEWS : VIEWS.filter(v => v !== 'actions')
   const activeView = role === 'public' && view === 'actions' ? 'map' : view
   const showMap = activeView === 'map' || activeView === 'care'
-  const displayLive = route.at ? { ...live, live: live.replay, mode: 'scenario', weather: live.replay?.scores.weather ?? { source: 'scenario_replay', is_live: false, stale: false, age_seconds: null }, stale: false, error: null } : live
+  const snapshot = useMemo(() => {
+    if (!live.stale || !live.live) return live.live
+    return { ...live.live, rows: live.live.rows.map(row => ({
+      ...row, flagged: null, care: row.care ? { ...row.care, flagged: null, care_gap: null, priority: null } : null
+    })) }
+  }, [live.live, live.stale])
+  const displayLive = route.at ? { ...live, live: live.replay, mode: 'scenario', weather: live.replay?.scores.weather ?? { source: 'scenario_replay', is_live: false, stale: false, age_seconds: null }, stale: false, error: null } : { ...live, live: snapshot }
   const rows = displayLive.live?.rows ?? []
   const select = (cell: string | null) => go(view, cell)
   const selectFromList = (cell: string | null) => { go(view, cell); setFly(cell ? { cell, n: Date.now() } : null) }
@@ -59,7 +65,7 @@ function Shell({ role, onRoleChange }: { role: DemoRole; onRoleChange: (role: De
   const skip = (id: string) => (e: React.MouseEvent) => { e.preventDefault(); document.getElementById(id)?.focus() }
 
   return <div className="app">
-    <nav className="skip-links" aria-label="Skip links"><a href="#main-content" onClick={skip('main-content')}>Skip to main content</a><a href="#cell-list" onClick={skip('cell-list')}>Skip to cell list</a></nav>
+    <nav className="skip-links" aria-label="Skip links"><a href="#main-content" onClick={skip('main-content')}>Skip to main content</a>{showMap && <a href="#cell-list" onClick={skip('cell-list')}>Skip to cell list</a>}</nav>
     <header className="topbar on-dark">
       <div className="topbar__sign"><a className="topbar__brand" href="#/map" aria-label="WAYMARK home"><Wordmark /></a>
         <p className="topbar__tag">Houston road-risk and care-access planning view</p>

@@ -1,5 +1,22 @@
 # Frontend phase reports
 
+## Freeze summary
+
+| Phase | Commit | Browser gate |
+| --- | --- | --- |
+| F2 data layer | `0fbfc87` | PASS. The final production check closed a real browser socket and observed polling and reconnection without a page reload. |
+| F3 map | `370e42d` | PASS. The map worker URL issue was fixed in F7. |
+| F4 shell | `e9a27a4` | Replay, scenario, offline and recovery passed. True live weather was unavailable during the run. |
+| F7 care | `964696e` | PASS, including the peak replay shortcut checked in F8. |
+| F5 inspector | `5b139e6` | PASS on five real cells and keyboard selection. |
+| F6 feed | `3789094` | Partial. Backend ticks returned new snapshots with zero change events. A new event appearing in the browser remains unverified. |
+| F8 replay | `2cdb8f0` | PASS. Hour changes and return to live were verified in the browser. |
+| F9 actions | `98ecf81` | PASS. The verified public entry survived reload. Historical intermediate audit rows are unavailable through the action API. |
+| F10 reports | `142d6b9` | PASS. Both one-page PDFs and the About figures were verified. |
+| F11 freeze | `git log -1 --format=%h --grep='^F11:'` | Three automated rehearsals and both Lighthouse checks passed. State coverage and manual checks are itemised below. |
+
+F14 is conditional on every preceding gate passing. Its prerequisites remain open. F13 and F15 require separate backend phases. A presenter still needs to rehearse on the presentation machine, review the saved backup video and choose when to tag a release.
+
 ## F2 — Data layer
 
 **Existing work found:** the uncommitted F2 implementation was already in `web/src/api/{client.ts,contracts.ts,contracts.test.ts}`, `web/src/lib/{format.ts,hash.ts}`, `web/src/state/{instance.ts,live.ts,live.test.ts}`. I built on these files; I did not redo the scaffold or design-system work from F0/F1.
@@ -19,7 +36,7 @@
 - **Pass gate:** Chrome showed the 846-cell map and live snapshot. A rehearsal snapshot changed the browser snapshot id and 503 of 846 cells were repainted in 1.0 ms (below 50 ms). A top-cell selection updated the hash and selected-cell panel. Blocking `tile.openstreetmap.org` triggered the plain map fallback and its explanatory notice; the 846-cell live-region label remained. Null class is covered by unit tests.
 - **Protected files:** `bash scripts/check_protected.sh` printed `OK`; the threshold hash remained `53cbc189a1c6864f066fab31cb42cd2d3b3551cc02ba0c764fa1a50da1d95c73`. No protected path was edited.
 - **Flagged:** MapLibre requested `/assets/maplibre-gl-worker.mjs?v=6.21.0`, which returned 404 in the backend log even though the map rendered in Chrome. Investigate before freeze if it affects other browsers. Keyboard-only selection was not manually exercised.
-- **Commit:** `18b700a` (`F3: render live Houston risk map`).
+- **Commit:** `370e42d` (`F3: render live Houston risk map`).
 
 ## F4 — App shell and status bar
 
@@ -72,7 +89,7 @@
 - **Protected files:** `bash scripts/check_protected.sh` printed `OK`; threshold SHA256 remained `53cbc189a1c6864f066fab31cb42cd2d3b3551cc02ba0c764fa1a50da1d95c73`; `git diff --stat -- models/ data/` was empty.
 - **Flagged:** Three pre-existing Oxlint warnings remain. The production build emits Vite's bundle-size advisory. F6's real-event browser check remains NOT RUN because the replay ticks produced no event rows.
 - **Diffstat:** 17 files changed, 688 insertions(+), 44 deletions(-).
-- **Commit:** pending.
+- **Commit:** `2cdb8f0`.
 
 ## F9 — Actions and public ledger
 
@@ -87,3 +104,38 @@ The Authority register filters by stage, priority, category and text. A selected
 - F9 commit 98ecf81 changed 11 files (+645/−6).
 - PASS. Chrome printed both a live report and a saved-hour report on one A4 page each. All 60 About table cells matched the model card text exactly. The limits list ended at 564 px on a 1366 × 768 viewport.
 - Typecheck and production build passed, 73 tests passed in 12 files, wording had 0 findings and check_protected.sh printed OK. The build still has the Vite chunk advisory.
+
+## F11 — Polish and freeze
+
+The compiled app returned HTTP 200 at `http://127.0.0.1:8000/`. Chrome received a real snapshot on `ws://127.0.0.1:8000/ws/risk`. Closing that connection produced the polling indicator, followed by the live indicator on reconnection. The document retained its original navigation timestamp. The server used labelled replay weather.
+
+| Check | Observed result |
+| --- | --- |
+| Production map performance | First scored paint 1,595.5 ms. One snapshot updated 846 cells in 1.1 ms. Compressed JavaScript, including the map worker, totalled 546,118 bytes. |
+| Accessibility | Lighthouse accessibility scored 100 on Map and 100 on Care. Enter opened an action. Escape closed its drawer and returned focus to Open. The keyboard selection check for cells is recorded under F5. |
+| Contrast and legend | 23 contrast checks passed. Sampled greyscale values for the five risk colours decreased in order from 231 to 218, 175, 108 and 50. |
+| Rehearsals | Three automated Chrome runs completed on desktop (1440 × 900), phone (390 × 844) and tablet (768 × 1024) without horizontal page overflow. Each selected peak replay, visited Care, opened a report, returned to live, created and verified an action and reloaded its public entry. |
+| Storage and video | The rehearsals used an isolated SQLite database seeded with five demos. The resulting action IDs were WM-0009 through WM-0011. A separate run produced a 15.2-second WebM backup. |
+| Offline presentation | With tile requests blocked, the plain map and replay label were visible. A degraded status message displayed the stale banner. The browser also blocked the weather host. The backend used saved weather for this rehearsal. |
+| Build | Typecheck, production build and all 73 Vitest tests in 12 files passed. Wording had 0 findings. The protected-file check printed OK. |
+
+### Panel-state observations
+
+The table records the visible states from controlled browser requests and socket messages. Shared states refer to the indication rendered by the enclosing panel.
+
+| Panel | Loading | Empty | Error | Stale |
+| --- | --- | --- | --- | --- |
+| Map, status and top cells | Loading map cells | Waiting for first scored cells | Map cells unavailable, plain map on tile loss | Status banner shown |
+| Change feed | Shares live connection status | No changes since opening | Feed unavailable when endpoint returns 404 | Gives a reason for receiving no new rows |
+| Inspector | Loading explanation | No inspection prompts | Details unavailable | Flag status unavailable |
+| Replay clock | Loading saved day | A valid pinned day has 24 hours | Retry profile | Saved scenario weather has a fixed source |
+| Care list | Shares map and socket status | Filters returned no matching cells | Shares map error, no separate care error banner checked | Care-gap status unavailable |
+| Authority actions | Loading actions | No actions yet | Actions unavailable | Stored actions read independently of weather |
+| Create and detail drawer | Loading action details | Empty title validation | Action not found, Retry recovered | New action showed unavailable snapshot context |
+| Public ledger | Loading ledger | No public actions | Ledger unavailable | Stored rows read independently of weather |
+| Cell report | Loading report | Unknown cell uses error state | Report unavailable | Report showed STALE and a dash for the flag |
+| About | Loading card | A valid card has limits | Model card unavailable, static limits visible | Card is independent of weather |
+
+Lighthouse and keyboard spot checks did not exercise every keyboard-only journey, every control's physical touch size or a human screen reader. Representative layouts were checked on the three sizes. F6's real change-event observation and F4's true-live weather variant remain open. Vite retained the large-chunk advisory. Oxlint also reported effect and fast-refresh warnings. The action API does not expose a complete historical timeline.
+
+F10 changed seven files (+139/−2). F11 changed 15 files (+126/−34), including four screenshots linked in the [frontend README](README.md).

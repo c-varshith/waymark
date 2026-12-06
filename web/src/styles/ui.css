@@ -104,3 +104,9 @@
 .toast { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; background: var(--asphalt); color: var(--paper); border-radius: var(--r-panel); border-left: 6px solid var(--lane-yellow); box-shadow: var(--shadow-lift); animation: slide-in .2s ease-out; }
 .toast--error { border-left-color: var(--brick); }
 .icon .icon--fill-self { fill: currentColor; stroke: none; }
+
+.overlay {grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+.sheet {min-height:0;min-width:0}
+.sheet--drawer {height:100dvh;max-height:100dvh}
+.sheet__head,.sheet__foot {flex:none}
+.sheet__body {min-height:0;overscroll-behavior:contain}

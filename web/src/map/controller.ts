@@ -43,6 +43,7 @@ export class RiskMap {
   private careFilterActive = false
   private plain = false
   private fitted = false
+  private firstPaintPending = false
   lastApplyMs: number | null = null
 
   private handlers: Handlers
@@ -154,6 +155,15 @@ export class RiskMap {
     const t0 = performance.now()
     const { changed, next } = diffPaint(this.painted, rows)
     for (const [id, p] of changed) this.map.setFeatureState({ source: SRC, id }, { risk: p.risk, flagged: p.flagged, gap: p.gap })
+    if (rows.length && !this.firstPaintPending && !performance.getEntriesByName('waymark-first-scored-map').length) {
+      this.firstPaintPending = true
+      const rendered = () => {
+        if (!this.map.queryRenderedFeatures({ layers: ['cells-fill'] }).length) return
+        performance.mark('waymark-first-scored-map')
+        this.map.off('render', rendered)
+      }
+      this.map.on('render', rendered)
+    }
     this.painted = next
     this.lastApplyMs = performance.now() - t0
     console.debug(`[waymark] applied snapshot: ${changed.length} of ${rows.length} cells changed in ${this.lastApplyMs.toFixed(1)} ms`)
