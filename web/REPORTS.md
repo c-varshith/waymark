@@ -73,3 +73,11 @@
 - **Flagged:** Three pre-existing Oxlint warnings remain. The production build emits Vite's bundle-size advisory. F6's real-event browser check remains NOT RUN because the replay ticks produced no event rows.
 - **Diffstat:** 17 files changed, 688 insertions(+), 44 deletions(-).
 - **Commit:** pending.
+
+## F9 — Actions and public ledger
+
+The Authority register filters by stage, priority, category and text. A selected cell opens the create form with a public area label. The drawer saves progress and stage transitions through the API. The public ledger selects the seven public fields.
+
+- Browser gate PASS. Against a real API with replay weather and an isolated SQLite file, WM-0001 went from Open to In progress, Completed and Verified. Its public row persisted after reload and contained neither its cell nor its private description.
+- Typecheck and build passed. Vitest passed 72 tests in 11 files. Wording had 0 findings, contrast passed 23 checks, and check_protected.sh printed OK.
+- BLOCKERS: the action contract exposes creation and latest update times. The drawer also lists successful updates seen while it is open. Earlier individual updates cannot be loaded through this contract.

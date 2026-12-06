@@ -21,6 +21,7 @@ import { ChangeFeed } from './views/ChangeFeed'
 import { ReplayClock } from './views/ReplayClock'
 import { useScenario } from './state/scenario'
 import Styleguide from './views/Styleguide'
+import { ActionsView, PublicLedgerView } from './views/ActionsView'
 
 const NAV: Record<(typeof VIEWS)[number], { label: string; icon: IconName }> = {
   map: { label: 'Map', icon: 'map' }, care: { label: 'Care', icon: 'hospital' }, actions: { label: 'Actions', icon: 'clipboard' },
@@ -72,7 +73,7 @@ function Shell({ role, onRoleChange }: { role: DemoRole; onRoleChange: (role: De
     </header>
     <StatusBar state={displayLive} scenarioAt={route.at ?? null} />
     <nav className="rail on-dark" aria-label="Primary">
-      {navViews.map(v => <a key={v} href={makeHash({ view: v, cell: route.cell, at: route.at })} className="rail__item" aria-current={activeView === v ? 'page' : undefined}><Icon name={NAV[v].icon} size={22} /><span>{NAV[v].label}</span></a>)}
+      {navViews.map(v => <a key={v} href={makeHash({ view: v, cell: (v === 'actions' || v === 'ledger') ? null : route.cell, at: (v === 'actions' || v === 'ledger') ? null : route.at })} className="rail__item" aria-current={activeView === v ? 'page' : undefined}><Icon name={NAV[v].icon} size={22} /><span>{NAV[v].label}</span></a>)}
     </nav>
     <main id="main-content" tabIndex={-1} className="main">
       <div className="banners"><Banners state={displayLive} /></div>
@@ -80,18 +81,20 @@ function Shell({ role, onRoleChange }: { role: DemoRole; onRoleChange: (role: De
         <MapStage visible={showMap} careView={activeView === 'care'} careMatches={careMatches} live={displayLive} statics={statics} retry={retry} selected={route.cell} flyRequest={fly} onSelect={select} />
         {activeView === 'map' && <aside className="side" aria-label="Cell details">
           <CellInspector rows={rows} selected={route.cell} snapshotId={displayLive.live?.scores.snapshot_id ?? null} d75={displayLive.live?.care.d75_km ?? null} at={route.at ?? null}
-            isAuthority={role === 'authority'} onSelect={selectFromList} onCreateAction={cell => go('actions', cell)} />
+            isAuthority={role === 'authority'} onSelect={selectFromList} onCreateAction={cell => go('actions', cell, null)} />
         </aside>}
         {activeView === 'care' && <CarePlanner rows={rows} selected={route.cell}
           snapshotId={displayLive.live?.scores.snapshot_id ?? null} d75={displayLive.live?.care.d75_km ?? null} threshold={displayLive.live?.scores.threshold ?? displayLive.live?.care.threshold ?? null}
           hospitalCount={statics.status === 'ready' ? statics.data.hospitals.length : null} stale={displayLive.stale} isAuthority={role === 'authority'} at={route.at ?? null} peakReplayAvailable={scenario.presets.some(preset => preset.id === 'peak_flagged')}
-          onSelect={selectFromList} onCreateAction={cell => go('actions', cell)} onFilteredCells={setCareMatches} onPeakReplay={peakReplay} />}
+          onSelect={selectFromList} onCreateAction={cell => go('actions', cell, null)} onFilteredCells={setCareMatches} onPeakReplay={peakReplay} />}
       </div>
       {(activeView === 'map' || activeView === 'care') && <ReplayClock at={route.at ?? null} profile={scenario.profile} presets={scenario.presets} profileLoading={scenario.profileLoading} profileError={scenario.profileError}
         replayLoading={scenario.replayLoading} replayError={scenario.replayError} replay={live.replay} onOpen={() => setReplayOpen(true)} onSelectHour={selectReplayHour}
         onBackToLive={() => { go(view, route.cell, null); setReplayOpen(false) }} onRetryProfile={scenario.retryProfile} onRetryReplay={scenario.retryReplay} />}
       {activeView === 'map' && <ChangeFeed state={displayLive} feedState={live} onSelect={selectFromList} />}
-      {activeView !== 'map' && activeView !== 'care' && <Placeholder view={activeView} />}
+      {activeView === 'actions' && <ActionsView isAuthority={role === 'authority'} cell={route.cell} rows={live.stale ? [] : live.live?.rows ?? []} />}
+      {activeView === 'ledger' && <PublicLedgerView />}
+      {activeView !== 'map' && activeView !== 'care' && activeView !== 'actions' && activeView !== 'ledger' && <Placeholder view={activeView} />}
       <footer className="foot">Relative index 0 to 100, not a probability. Planning view, not dispatch. Distances are straight-line. Houston only.</footer>
     </main>
   </div>
