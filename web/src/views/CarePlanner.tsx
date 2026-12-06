@@ -2,21 +2,25 @@ import { useEffect, useMemo, useState } from 'react'
 import type { JoinedRow } from '../state/live'
 import { formatIndex, formatKm, formatNumber, shortCell } from '../lib/format'
 import { Chip, EmptyState, Stat } from '../ui/components'
-import { rankCareRows } from './care'
+import { CellInspector } from './CellInspector'
+import { careDistancePercent, rankCareRows } from './care'
 
 type Props = {
   rows: JoinedRow[]
   selected: string | null
+  snapshotId: number | null
   d75: number | null
   threshold: number | null
   hospitalCount: number | null
   stale: boolean
+  isAuthority: boolean
   onSelect: (cell: string) => void
+  onCreateAction: (cell: string) => void
   onFilteredCells: (cells: string[]) => void
   onPeakReplay: () => void
 }
 
-export function CarePlanner({ rows, selected, d75, threshold, hospitalCount, stale, onSelect, onFilteredCells, onPeakReplay }: Props) {
+export function CarePlanner({ rows, selected, snapshotId, d75, threshold, hospitalCount, stale, isAuthority, onSelect, onCreateAction, onFilteredCells, onPeakReplay }: Props) {
   const [gapsOnly, setGapsOnly] = useState(false)
   const [emergencyOnly, setEmergencyOnly] = useState(false)
   const [minimumText, setMinimumText] = useState('')
@@ -30,8 +34,7 @@ export function CarePlanner({ rows, selected, d75, threshold, hospitalCount, sta
   const gaps = rows.reduce((n, row) => n + (row.care?.care_gap === true ? 1 : 0), 0)
   const gapDataAvailable = rows.some(row => row.care?.care_gap != null)
   const gapValue = stale || !gapDataAvailable ? '—' : gaps
-  const selectedRow = selected ? rows.find(row => row.cell === selected) ?? null : null
-  const mark = selectedRow?.care?.hospital_km != null && d75 != null ? Math.min(100, selectedRow.care.hospital_km / d75 * 100) : null
+  const d75Mark = careDistancePercent(d75)
 
   return <section className="careplanner" aria-labelledby="care-title">
     <header className="careplanner__head"><p className="eyebrow">Houston planning view</p><h1 id="care-title">Hospital access</h1>
@@ -57,14 +60,14 @@ export function CarePlanner({ rows, selected, d75, threshold, hospitalCount, sta
       {visible.map((row, index) => {
         const care = row.care
         const distance = care?.hospital_km ?? null
-        const width = distance != null && d75 != null && d75 > 0 ? Math.min(100, distance / d75 * 100) : null
+        const width = careDistancePercent(distance)
         return <li key={row.cell}>
           <button type="button" className="care-row" aria-current={selected === row.cell || undefined} onClick={() => onSelect(row.cell)}>
             <span className="care-row__rank">{index + 1}</span>
             <span className="care-row__main"><span className="care-row__title"><span className="mono">{shortCell(row.cell)}</span>{care?.care_gap === true ? <Chip kind="gap">CARE GAP</Chip> : care?.care_gap === false ? <span className="care-row__no-gap">No care gap</span> : <span>No gap data</span>}</span>
               <span className="care-row__hospital">{care?.hospital_name ?? 'Hospital unavailable'} · {formatKm(distance)}</span>
-              <span className="care-row__bar" role="img" aria-label={distance != null && d75 != null ? `${formatKm(distance)} compared with D75 ${formatKm(d75)}` : 'Hospital distance unavailable'}>
-                <span className="care-row__bar-fill" style={{ width: `${width ?? 0}%` }} />{width != null && <span className="care-row__bar-mark" />}
+              <span className="care-row__bar" role="img" aria-label={distance != null ? `${formatKm(distance)} compared with D75 ${formatKm(d75)}` : 'Hospital distance unavailable'}>
+                <span className="care-row__bar-fill" style={{ width: `${width ?? 0}%` }} />{d75Mark != null && <span className="care-row__bar-mark" style={{ left: `${d75Mark}%` }} />}
               </span>
             </span>
             <span className="care-row__right"><span>Index <strong>{formatIndex(row.risk_index)}</strong></span><span>{care?.hospital_emergency === 'yes' ? <Chip kind="neutral">Emergency tag: yes</Chip> : <Chip kind="neutral">Emergency: {care?.hospital_emergency ?? 'unknown'}</Chip>}</span><span>Priority <strong>{formatNumber(care?.priority, 2)}</strong></span></span>
@@ -72,12 +75,7 @@ export function CarePlanner({ rows, selected, d75, threshold, hospitalCount, sta
         </li>
       })}
     </ol>}
-    {selectedRow && <section className="careplanner__selected" aria-label="Selected cell hospital access">
-      <h2>Selected cell access details</h2>
-      <p><span className="mono">{shortCell(selectedRow.cell)}</span> · {selectedRow.care?.hospital_name ?? 'Hospital unavailable'} · Emergency tag: {selectedRow.care?.hospital_emergency ?? 'unknown'}</p>
-      <p>{formatKm(selectedRow.care?.hospital_km)} straight-line distance against D75 {formatKm(d75)} · {selectedRow.care?.care_gap === true ? 'Care gap' : selectedRow.care?.care_gap === false ? 'No care gap' : 'Care-gap status unavailable'}</p>
-      {mark != null && <div className="care-detail-meter" role="img" aria-label={`${formatKm(selectedRow.care?.hospital_km)} compared with D75 ${formatKm(d75)}`}><span style={{ width: `${mark}%` }} /><i /></div>}
-    </section>}
+    <CellInspector rows={rows} selected={selected} snapshotId={snapshotId} d75={d75} isAuthority={isAuthority} onSelect={onSelect} onCreateAction={onCreateAction} />
     <details className="careplanner__notes"><summary>Distance notes and data limits</summary>
       <p>Maximum cell-to-listed-hospital distance in this table: 5.3 km. Two hospital pairs are close together: 87.5 m and 86.6 m.</p>
       <p>Emergency capability tags are volunteer-tagged or manually set and unverified. Hospital locations represent the listed entries.</p>

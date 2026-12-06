@@ -39,4 +39,15 @@
 - **Pass-when gate:** The ranked live list and zero-gap state render; filters update the displayed list and corresponding map emphasis; wording lint passes. **Passed.** The peak-replay button is present but inactive until F8 adds the replay clock.
 - **Protected files:** `bash scripts/check_protected.sh` printed `OK`; threshold SHA256 remained `53cbc189a1c6864f066fab31cb42cd2d3b3551cc02ba0c764fa1a50da1d95c73`; `git diff --stat -- models/ data/` was empty.
 - **Flagged:** Three pre-existing Oxlint warnings remain. Peak-replay navigation depends on F8. The worker 404 noted under F3 is resolved by bundling MapLibre's worker URL.
+- **Commit:** `964696e` (`F7: add Houston care planner`).
+
+## F5 — Cell inspector
+
+- **Implementation:** Added cell id copy, class/index/rank and threshold meter, a 13-feature explanation parser, compact contribution bars (up to six raising and three lowering) with an all-13 toggle, site-check prompts, hospital/D75 details, report open/download links, and an Authority-only Create action entry point. The UI consumes contribution values in model units; it does not render the explanation endpoint's internal margin fields.
+- **Checks:** `npm run typecheck` passed; `npm test -- --reporter=dot` passed (8 files, 56 tests); `npm run build` passed; `npm run lint` completed with 3 existing warnings in `state/instance.ts` and `ui/components.tsx`; `npm run contrast` passed 23 checks; `python scripts/lint_wording.py` reported 0 findings. The build emits a 1,364.94 kB JS bundle (385.91 kB gzip) and a 524.31 kB MapLibre worker, with Vite's bundle-size advisory.
+- **Browser gate:** Five distinct live cells were checked against `/api/explain`; each returned 13 contributions and the visible compact feature labels matched the endpoint's direction-ranked entries. Show all rendered 13 entries. After a rehearsal snapshot changed from id 15 to 16, the old inspector content remained visible before the debounced refresh and the updated stamp then showed snapshot 16. Enter selected a focused cell row; Escape cleared it. The 404 cell showed “Cell not found” with Retry. Download returned HTTP 200 Markdown with `Content-Disposition`; Public hid Create action and Authority showed it. The 390 px inspector view had no horizontal overflow; no browser console errors were recorded.
+- **Pass-when gate:** Five-cell explanations match the live endpoint; snapshot refresh keeps the prior panel content until the new explanation arrives; keyboard selection and clearing work. **Passed.** F9 will supply the full action form after the current action entry point.
+- **Protected files:** `bash scripts/check_protected.sh` printed `OK`; threshold SHA256 remained `53cbc189a1c6864f066fab31cb42cd2d3b3551cc02ba0c764fa1a50da1d95c73`; `git diff --stat -- models/ data/` was empty.
+- **Flagged:** Three pre-existing Oxlint warnings remain. The action form is deferred to F9. The care-distance bar now uses the same 5.3 km scale in both F7 and the inspector, with the D75 marker positioned from the data value.
+- **Diffstat:** 12 files changed, 324 insertions(+), 24 deletions(-).
 - **Commit:** pending.

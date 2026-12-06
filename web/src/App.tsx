@@ -10,14 +10,13 @@ import { Icon } from './ui/icons'
 import type { IconName } from './ui/icons'
 import { setDemoRole } from './api/client'
 import type { DemoRole } from './api/client'
-import { Panel, ToastProvider } from './ui/components'
+import { ToastProvider } from './ui/components'
 import { StatusBar } from './panels/StatusBar'
 import { Banners } from './panels/Banners'
-import { TopCells } from './panels/TopCells'
-import { CellSummary } from './panels/CellSummary'
 import { MapStage } from './map/MapStage'
 import { Placeholder } from './views/Placeholder'
 import { CarePlanner } from './views/CarePlanner'
+import { CellInspector } from './views/CellInspector'
 import Styleguide from './views/Styleguide'
 
 const NAV: Record<(typeof VIEWS)[number], { label: string; icon: IconName }> = {
@@ -41,7 +40,6 @@ function Shell({ role, onRoleChange }: { role: DemoRole; onRoleChange: (role: De
   const activeView = role === 'public' && view === 'actions' ? 'map' : view
   const showMap = activeView === 'map' || activeView === 'care'
   const rows = live.live?.rows ?? []
-  const row = route.cell ? rows.find(r => r.cell === route.cell) ?? null : null
   const select = (cell: string | null) => go(view, cell)
   const selectFromList = (cell: string | null) => { go(view, cell); setFly(cell ? { cell, n: Date.now() } : null) }
   const skip = (id: string) => (e: React.MouseEvent) => { e.preventDefault(); document.getElementById(id)?.focus() }
@@ -69,13 +67,13 @@ function Shell({ role, onRoleChange }: { role: DemoRole; onRoleChange: (role: De
       <div className={`stage${activeView === 'map' ? '' : activeView === 'care' ? ' stage--care' : ' stage--hidden'}`}>
         <MapStage visible={showMap} careView={activeView === 'care'} careMatches={careMatches} live={live} statics={statics} retry={retry} selected={route.cell} flyRequest={fly} onSelect={select} />
         {activeView === 'map' && <aside className="side" aria-label="Cell details">
-          <Panel title="Selected cell"><CellSummary row={row} rows={rows} onClear={() => select(null)} /></Panel>
-          <Panel title="Top cells now"><TopCells rows={rows} snapshotId={live.live?.scores.snapshot_id ?? null} selected={route.cell} onSelect={selectFromList} /></Panel>
+          <CellInspector rows={rows} selected={route.cell} snapshotId={live.live?.scores.snapshot_id ?? null} d75={live.live?.care.d75_km ?? null}
+            isAuthority={role === 'authority'} onSelect={selectFromList} onCreateAction={cell => go('actions', cell)} />
         </aside>}
         {activeView === 'care' && <CarePlanner rows={rows} selected={route.cell}
-          d75={live.live?.care.d75_km ?? null} threshold={live.live?.scores.threshold ?? live.live?.care.threshold ?? null}
-          hospitalCount={statics.status === 'ready' ? statics.data.hospitals.length : null} stale={live.stale}
-          onSelect={selectFromList} onFilteredCells={setCareMatches} onPeakReplay={() => {}} />}
+          snapshotId={live.live?.scores.snapshot_id ?? null} d75={live.live?.care.d75_km ?? null} threshold={live.live?.scores.threshold ?? live.live?.care.threshold ?? null}
+          hospitalCount={statics.status === 'ready' ? statics.data.hospitals.length : null} stale={live.stale} isAuthority={role === 'authority'}
+          onSelect={selectFromList} onCreateAction={cell => go('actions', cell)} onFilteredCells={setCareMatches} onPeakReplay={() => {}} />}
       </div>
       {activeView !== 'map' && activeView !== 'care' && <Placeholder view={activeView} />}
       <footer className="foot">Relative index 0 to 100, not a probability. Planning view, not dispatch. Distances are straight-line. Houston only.</footer>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { rankCareRows } from './care'
+import { careDistancePercent, rankCareRows } from './care'
 import type { JoinedRow } from '../state/live'
 
 const row = (cell: string, priority: number | null, extra: Partial<NonNullable<JoinedRow['care']>> = {}): JoinedRow => ({
@@ -8,6 +8,11 @@ const row = (cell: string, priority: number | null, extra: Partial<NonNullable<J
 })
 
 describe('care planner ranking', () => {
+  it('positions the D75 mark and cell distance on the same 5.3 km scale', () => {
+    expect(careDistancePercent(3.563)).toBeCloseTo(67.23, 1)
+    expect(careDistancePercent(5.3)).toBe(100)
+    expect(careDistancePercent(null)).toBeNull()
+  })
   it('sorts priority descending with deterministic cell ties and nulls last', () => {
     expect(rankCareRows([row('b', 0.8), row('a', 0.8), row('c', null)], { gapsOnly: false, emergencyOnly: false, minimumIndex: null }).map(r => r.cell)).toEqual(['a', 'b', 'c'])
   })

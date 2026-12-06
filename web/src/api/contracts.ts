@@ -4,6 +4,9 @@ export type CareRow = ScoreRow & { hospital_km: number | null; hospital_id: stri
 export type Scores = { snapshot_id: number | null; mode: string; hour_utc: string | null; weather: Weather; threshold: number | null; flagged_count: number | null; scores: ScoreRow[] }
 export type CareGaps = { snapshot_id: number | null; mode: string; hour_utc: string | null; weather: Weather; d75_km: number | null; threshold: number | null; care_gap_count: number | null; cells: CareRow[] }
 export type Meta = { snapshot_id: number | null; hour_utc: string | null; state: string; weather: Weather; flagged_count: number | null; care_gap_count: number | null; next_score_utc: string | null }
+export type ExplainContribution = { feature: string; label: string; value: number; contribution: number; direction: 'raises' | 'lowers' }
+export type ExplainPrompt = { feature: string; text: string }
+export type Explain = { cell: string; mode: string; model_version: string; weather: Weather; risk_index: number | null; flagged: boolean | null; unit: string; contributions: ExplainContribution[]; prompts: ExplainPrompt[]; caveat: string }
 export type Message = { type: 'snapshot'; snapshot_id: number | null; scores: Scores; care_gaps: CareGaps } | { type: 'status'; state: string; weather: Weather } | { type: 'heartbeat'; snapshot_id: number | null }
 
 type ObjectValue = Record<string, unknown>
@@ -18,6 +21,18 @@ function snapshot(v: unknown) { const o = object(v, 'snapshot'); return { o, sna
 export function parseScores(v: unknown): Scores { const { o, ...base } = snapshot(v); return { ...base, threshold: optional(o, 'threshold', 'number'), flagged_count: optional(o, 'flagged_count', 'number'), scores: rows(o, 'scores').map(parseScore) } }
 export function parseCareGaps(v: unknown): CareGaps { const { o, ...base } = snapshot(v); return { ...base, d75_km: optional(o, 'd75_km', 'number'), threshold: optional(o, 'threshold', 'number'), care_gap_count: optional(o, 'care_gap_count', 'number'), cells: rows(o, 'cells').map(parseCare) } }
 export function parseMeta(v: unknown): Meta { const o = object(v, 'meta'); return { snapshot_id: field(o, 'snapshot_id', 'number', true), hour_utc: field(o, 'hour_utc', 'string', true), state: field(o, 'state', 'string'), weather: parseWeather(o.weather), flagged_count: field(o, 'flagged_count', 'number', true), care_gap_count: field(o, 'care_gap_count', 'number', true), next_score_utc: optional(o, 'next_score_utc', 'string') } }
+export function parseExplain(v: unknown): Explain {
+  const o = object(v, 'explain')
+  const contributions = rows(o, 'contributions').map(item => {
+    const row = object(item, 'contribution')
+    const direction = field<'raises' | 'lowers'>(row, 'direction', 'string')
+    if (direction !== 'raises' && direction !== 'lowers') throw new Error('Invalid direction')
+    return { feature: field<string>(row, 'feature', 'string'), label: field<string>(row, 'label', 'string'), value: field<number>(row, 'value', 'number'), contribution: field<number>(row, 'contribution', 'number'), direction }
+  })
+  if (contributions.length !== 13 || new Set(contributions.map(row => row.feature)).size !== 13) throw new Error('Invalid contributions: expected 13 unique features')
+  const prompts = rows(o, 'prompts').map(item => { const row = object(item, 'prompt'); return { feature: field<string>(row, 'feature', 'string'), text: field<string>(row, 'text', 'string') } })
+  return { cell: field<string>(o, 'cell', 'string'), mode: field<string>(o, 'mode', 'string'), model_version: field<string>(o, 'model_version', 'string'), weather: parseWeather(o.weather), risk_index: field<number | null>(o, 'risk_index', 'number', true), flagged: field<boolean | null>(o, 'flagged', 'boolean', true), unit: field<string>(o, 'unit', 'string'), contributions, prompts, caveat: field<string>(o, 'caveat', 'string') }
+}
 export function parseHealth(v: unknown) { const o = object(v, 'health'); return { status: field<string>(o, 'status', 'string'), mode: field<string>(o, 'mode', 'string'), weather: parseWeather(o.weather) } }
 export function parseCells(v: unknown) { const o = object(v, 'cells'); if (field<string>(o, 'type', 'string') !== 'FeatureCollection') throw new Error('Invalid cells type'); return rows(o, 'features').map(item => { const f = object(item, 'feature'); const p = object(f.properties, 'properties'); field<string>(p, 'cell', 'string'); object(f.geometry, 'geometry'); return f }) }
 export function parseHospitals(v: unknown) { const o = object(v, 'hospitals'); return rows(o, 'hospitals').map(item => { const h = object(item, 'hospital'); field<string>(h, 'id', 'string'); field<string | null>(h, 'name', 'string', true); field<number>(h, 'lat', 'number'); field<number>(h, 'lon', 'number'); return h }) }

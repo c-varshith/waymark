@@ -8,7 +8,8 @@ import meta from './fixtures/snapshot_meta.json'
 import wsSnapshot from './fixtures/ws_snapshot.json'
 import wsStatus from './fixtures/ws_status.json'
 import wsHeartbeat from './fixtures/ws_heartbeat.json'
-import { parseCareGaps, parseCells, parseHealth, parseHospitals, parseMessage, parseMeta, parseScores } from './contracts'
+import explain from './fixtures/explain.json'
+import { parseCareGaps, parseCells, parseExplain, parseHealth, parseHospitals, parseMessage, parseMeta, parseScores } from './contracts'
 import { formatHour, formatKm, formatNumber } from '../lib/format'
 import { makeHash, parseHash } from '../lib/hash'
 
@@ -22,6 +23,14 @@ describe('saved contracts', () => {
   it('parses WebSocket snapshot', () => expect(parseMessage(wsSnapshot).type).toBe('snapshot'))
   it('parses WebSocket status', () => expect(parseMessage(wsStatus).type).toBe('status'))
   it('parses WebSocket heartbeat', () => expect(parseMessage(wsHeartbeat).type).toBe('heartbeat'))
+  it('parses all 13 explanation contributions without exposing margin fields', () => {
+    const parsed = parseExplain(explain)
+    expect(parsed.contributions).toHaveLength(13)
+    expect(parsed.caveat).toContain('not proven causes')
+    expect(parsed).not.toHaveProperty('baseline')
+    expect(parsed).not.toHaveProperty('raw_score')
+  })
+  it('rejects an explanation with a missing contribution', () => expect(() => parseExplain({ ...explain, contributions: explain.contributions.slice(1) })).toThrow('expected 13 unique features'))
   it('rejects changed row keys', () => { expect(() => parseScores({ ...scores, scores: undefined, rows: scores.scores })).toThrow('scores'); expect(() => parseCareGaps({ ...care, cells: undefined })).toThrow('cells'); expect(() => parseHospitals({ hospitals: null })).toThrow('hospitals') })
 })
 describe('formatting and links', () => {

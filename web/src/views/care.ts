@@ -1,6 +1,10 @@
 import type { JoinedRow } from '../state/live'
 
 export type CareFilters = { gapsOnly: boolean; emergencyOnly: boolean; minimumIndex: number | null }
+export const CARE_DISTANCE_MAX_KM = 5.3
+export function careDistancePercent(distanceKm: number | null, scaleKm = CARE_DISTANCE_MAX_KM): number | null {
+  return distanceKm == null || scaleKm <= 0 ? null : Math.max(0, Math.min(100, distanceKm / scaleKm * 100))
+}
 
 /** Priority order is stable for a snapshot: priority descending, then cell id. */
 export function rankCareRows(rows: JoinedRow[], filters: CareFilters): JoinedRow[] {

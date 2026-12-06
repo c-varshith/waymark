@@ -1,0 +1,28 @@
+{
+  "cell": "89446c06923ffff",
+  "mode": "live",
+  "model_version": "00feed14",
+  "weather": { "stale": false, "age_seconds": 0, "fetched_at_utc": "2026-12-05T21:38:34.225057364+00:00", "source": "replay_shifted", "is_live": false, "out_of_range": [] },
+  "risk_index": 19.2565,
+  "flagged": false,
+  "baseline": -2.435641803468782,
+  "raw_score": -3.559576451272311,
+  "unit": "model units (log-odds)",
+  "contributions": [
+    { "feature": "major_road_km", "label": "Major road length", "value": 0, "contribution": -0.6346794393621487, "direction": "lowers" },
+    { "feature": "dow", "label": "Day of week", "value": 5, "contribution": -0.3262554894037591, "direction": "lowers" },
+    { "feature": "road_km", "label": "Road length", "value": 0.7114284045892189, "contribution": -0.30276597851569664, "direction": "lowers" },
+    { "feature": "hour_cos", "label": "Hour (cosine)", "value": -0.7071067811865479, "contribution": 0.20366261821254186, "direction": "raises" },
+    { "feature": "weekend", "label": "Weekend", "value": 1, "contribution": -0.056279188840114784, "direction": "lowers" },
+    { "feature": "sun_elev", "label": "Sun elevation", "value": 24.070946626783453, "contribution": 0.023067326780140434, "direction": "raises" },
+    { "feature": "junction_count", "label": "Junctions", "value": 3, "contribution": -0.022113415049297574, "direction": "lowers" },
+    { "feature": "temp", "label": "Temperature", "value": 27.6, "contribution": -0.00703993243993318, "direction": "lowers" },
+    { "feature": "wind", "label": "Wind speed", "value": 6.2, "contribution": -0.0028074506873230643, "direction": "lowers" },
+    { "feature": "hour_sin", "label": "Hour (sine)", "value": -0.7071067811865471, "contribution": 0.0024899818441095688, "direction": "raises" },
+    { "feature": "cloud", "label": "Cloud cover", "value": 100, "contribution": -0.0014159889290439541, "direction": "lowers" },
+    { "feature": "humidity", "label": "Humidity", "value": 68, "contribution": 0.00030785614576149707, "direction": "raises" },
+    { "feature": "precip", "label": "Precipitation", "value": 0, "contribution": -0.00010554755876497389, "direction": "lowers" }
+  ],
+  "prompts": [],
+  "caveat": "Contributions describe the model, not proven causes."
+}
